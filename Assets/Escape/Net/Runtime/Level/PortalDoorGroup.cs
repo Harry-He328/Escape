@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -14,23 +15,66 @@ namespace Escape.Net
     /// </summary>
     public class PortalDoorGroup : MonoBehaviour
     {
+        public enum DoorColor
+        {
+            Red = 0,
+            Green = 1,
+            Yellow = 2,
+            Blue = 3,
+        }
+
+        /// <summary>门上的箭头方向（以 B 面对门时为准）。</summary>
+        public enum ArrowDir
+        {
+            None = 0,
+            Left = 1,
+            Right = 2,
+            Up = 3,
+            Down = 4,
+        }
+
+        [Serializable]
+        public class DoorLook
+        {
+            public DoorColor color;
+            public ArrowDir arrow;
+        }
+
+        /// <summary>一组组合：每扇门的样子（顺序同 Doors）和正确的门。</summary>
+        [Serializable]
+        public class Variant
+        {
+            public List<DoorLook> doors = new List<DoorLook>();
+            public int correct;
+        }
+
         static readonly List<PortalDoorGroup> s_All = new List<PortalDoorGroup>();
+        // 主机上记录每个门组上次用的组合，场景重新加载后依然保留，用来轮换
+        static readonly Dictionary<string, int> s_LastVariant = new Dictionary<string, int>();
 
         const string k_RequestChannel = "portal_req";
         const string k_OpenChannel = "portal_open";
-        const string k_AnswerChannel = "portal_answer";
+        const string k_VariantChannel = "portal_variant";
 
         [Tooltip("唯一标识，两台电脑靠它找到同一层门")]
         [SerializeField] string m_Id = "layer";
 
-        [Tooltip("这一层的门，顺序就是序号（0 开始）")]
+        [Tooltip("这一层的门，按 B 看过去从左到右排列，顺序就是序号（0 开始）")]
         [SerializeField] List<PortalDoor> m_Doors = new List<PortalDoor>();
 
         [Header("答案")]
-        [Tooltip("正确的门的序号")]
+        [Tooltip("没有设置组合时使用：正确的门的序号")]
         [SerializeField] int m_CorrectIndex;
-        [Tooltip("勾选后每次加载（含失败重开）由主机随机选一扇正确的门")]
-        [SerializeField] bool m_RandomizeEachAttempt;
+
+        [Header("组合（每次加载 / 失败重开时由主机轮换到下一组）")]
+        [Tooltip("预设的组合。为空时门保持场景里的样子，答案用 Correct Index")]
+        [SerializeField] List<Variant> m_Variants = new List<Variant>();
+        [Tooltip("门板颜色材质，顺序：红、绿、黄、蓝")]
+        [SerializeField] Material[] m_ColorMaterials = new Material[4];
+        [Tooltip("深色门板上的箭头材质")]
+        [SerializeField] Material m_ArrowLight;
+        [Tooltip("浅色（黄）门板上的箭头材质")]
+        [SerializeField] Material m_ArrowDark;
 
         [Header("门后空间")]
         [Tooltip("门后区域的位置，生成的空间预制体对齐到这里")]
@@ -77,14 +121,54 @@ namespace Escape.Net
             GameSession.LevelStarted -= OnLevelStarted;
         }
 
-        // ───── 答案 ─────
+        // ───── 组合 ─────
 
         void OnLevelStarted(LevelEntry level)
         {
             var s = GameSession.Instance;
-            if (s == null || !s.IsServer || !m_RandomizeEachAttempt || m_Doors.Count == 0) return;
-            var pick = Random.Range(0, m_Doors.Count);
-            s.Broadcast(k_AnswerChannel, $"{m_Id}|{pick}");
+            if (s == null || !s.IsServer || m_Variants.Count == 0) return;
+
+            // 轮换到下一组（第一次是第 0 组）
+            var next = s_LastVariant.TryGetValue(m_Id, out var last) ? (last + 1) % m_Variants.Count : 0;
+            s_LastVariant[m_Id] = next;
+            s.Broadcast(k_VariantChannel, $"{m_Id}|{next}");
+        }
+
+        void ApplyVariant(int index)
+        {
+            if (index < 0 || index >= m_Variants.Count) return;
+            var v = m_Variants[index];
+            for (var i = 0; i < m_Doors.Count && i < v.doors.Count; i++)
+            {
+                var door = m_Doors[i];
+                var look = v.doors[i];
+                if (door == null || look == null) continue;
+                var c = (int)look.color;
+                var slab = c >= 0 && c < m_ColorMaterials.Length ? m_ColorMaterials[c] : null;
+                var arrowMat = look.color == DoorColor.Yellow ? m_ArrowDark : m_ArrowLight;
+                door.ApplyLook(slab, arrowMat, look.arrow, Describe(look));
+            }
+            m_Correct = Mathf.Clamp(v.correct, 0, Mathf.Max(0, m_Doors.Count - 1));
+        }
+
+        static string Describe(DoorLook look)
+        {
+            string color;
+            switch (look.color)
+            {
+                case DoorColor.Red: color = "红"; break;
+                case DoorColor.Green: color = "绿"; break;
+                case DoorColor.Yellow: color = "黄"; break;
+                default: color = "蓝"; break;
+            }
+            switch (look.arrow)
+            {
+                case ArrowDir.Left: return color + " ←";
+                case ArrowDir.Right: return color + " →";
+                case ArrowDir.Up: return color + " ↑";
+                case ArrowDir.Down: return color + " ↓";
+                default: return color;
+            }
         }
 
         // ───── 开门 ─────
@@ -111,7 +195,7 @@ namespace Escape.Net
             if (index < 0 || index >= m_Doors.Count) return;
 
             var correct = index == m_Correct;
-            var space = correct || m_WrongSpaces.Length == 0 ? -1 : Random.Range(0, m_WrongSpaces.Length);
+            var space = correct || m_WrongSpaces.Length == 0 ? -1 : UnityEngine.Random.Range(0, m_WrongSpaces.Length);
             s.Broadcast(k_OpenChannel, $"{m_Id}|{index}|{space}");
 
             if (!correct) StartCoroutine(FailAfterDelay(s.LoadCounter));
@@ -126,10 +210,10 @@ namespace Escape.Net
 
         void OnServerMessage(string channel, string payload)
         {
-            if (channel == k_AnswerChannel)
+            if (channel == k_VariantChannel)
             {
-                if (TryParse(payload, out var id, out var pick, out _) && id == m_Id)
-                    m_Correct = Mathf.Clamp(pick, 0, Mathf.Max(0, m_Doors.Count - 1));
+                if (TryParse(payload, out var id, out var variant, out _) && id == m_Id)
+                    ApplyVariant(variant);
                 return;
             }
 

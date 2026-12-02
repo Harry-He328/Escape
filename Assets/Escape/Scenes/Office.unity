@@ -2434,6 +2434,8 @@ MonoBehaviour:
   m_AllowedRole: 2
   m_Label: "\u84DD \u2190"
   m_Panel: {fileID: 600039037}
+  m_Slab: {fileID: 1022573311}
+  m_Arrow: {fileID: 129978270}
 --- !u!1 &248466131
 GameObject:
   m_ObjectHideFlags: 0
@@ -3170,6 +3172,8 @@ MonoBehaviour:
   m_AllowedRole: 2
   m_Label: "\u9EC4 \u2193"
   m_Panel: {fileID: 1755595835}
+  m_Slab: {fileID: 1724033914}
+  m_Arrow: {fileID: 175572735}
 --- !u!1 &310111130
 GameObject:
   m_ObjectHideFlags: 0
@@ -3843,7 +3847,38 @@ MonoBehaviour:
   - {fileID: 1399277454}
   - {fileID: 1338647131}
   m_CorrectIndex: 1
-  m_RandomizeEachAttempt: 0
+  m_Variants:
+  - doors:
+    - color: 2
+      arrow: 0
+    - color: 1
+      arrow: 0
+    - color: 0
+      arrow: 0
+    correct: 1
+  - doors:
+    - color: 0
+      arrow: 0
+    - color: 3
+      arrow: 0
+    - color: 1
+      arrow: 0
+    correct: 0
+  - doors:
+    - color: 1
+      arrow: 0
+    - color: 0
+      arrow: 0
+    - color: 2
+      arrow: 0
+    correct: 1
+  m_ColorMaterials:
+  - {fileID: 2100000, guid: 1a792f7440877b64a8ef64f038b142fb, type: 2}
+  - {fileID: 2100000, guid: 6d618cbb860a4ab4e9ca1d527bd14f63, type: 2}
+  - {fileID: 2100000, guid: 4816a95c7d2d19a49888c1578f01f6c5, type: 2}
+  - {fileID: 2100000, guid: 5291e682ea815ec4095ed1195e51f58c, type: 2}
+  m_ArrowLight: {fileID: 2100000, guid: ee79cb1a7c228b44a82d8de224f5263b, type: 2}
+  m_ArrowDark: {fileID: 2100000, guid: ae829e365c806074797771a8ab4463f4, type: 2}
   m_SpaceAnchor: {fileID: 1028108248}
   m_CorrectSpace: {fileID: 7719780286398363615, guid: dfc7d9b4515c71148a08e440abdaf242, type: 3}
   m_WrongSpaces:
@@ -3945,6 +3980,8 @@ MonoBehaviour:
   m_AllowedRole: 2
   m_Label: "\u7EA2 \u2190"
   m_Panel: {fileID: 1865687095}
+  m_Slab: {fileID: 760148051}
+  m_Arrow: {fileID: 1853540321}
 --- !u!1 &367915704
 GameObject:
   m_ObjectHideFlags: 0
@@ -4484,6 +4521,8 @@ MonoBehaviour:
   m_AllowedRole: 2
   m_Label: "\u9EC4"
   m_Panel: {fileID: 2143046403}
+  m_Slab: {fileID: 1299016337}
+  m_Arrow: {fileID: 0}
 --- !u!1 &460472536
 GameObject:
   m_ObjectHideFlags: 0
@@ -7777,6 +7816,8 @@ MonoBehaviour:
   m_AllowedRole: 2
   m_Label: "\u9EC4 \u2191"
   m_Panel: {fileID: 1594492952}
+  m_Slab: {fileID: 1698672609}
+  m_Arrow: {fileID: 1969480162}
 --- !u!1 &817613304
 GameObject:
   m_ObjectHideFlags: 0
@@ -7859,6 +7900,8 @@ MonoBehaviour:
   m_AllowedRole: 2
   m_Label: "\u7EFF \u2192"
   m_Panel: {fileID: 817613304}
+  m_Slab: {fileID: 333050309}
+  m_Arrow: {fileID: 1625075102}
 --- !u!1 &825486252
 GameObject:
   m_ObjectHideFlags: 0
@@ -9308,7 +9351,56 @@ MonoBehaviour:
   - {fileID: 820717304}
   - {fileID: 351001839}
   m_CorrectIndex: 2
-  m_RandomizeEachAttempt: 0
+  m_Variants:
+  - doors:
+    - color: 1
+      arrow: 3
+    - color: 2
+      arrow: 4
+    - color: 3
+      arrow: 1
+    - color: 2
+      arrow: 3
+    - color: 1
+      arrow: 2
+    - color: 0
+      arrow: 1
+    correct: 2
+  - doors:
+    - color: 0
+      arrow: 2
+    - color: 3
+      arrow: 3
+    - color: 1
+      arrow: 1
+    - color: 2
+      arrow: 2
+    - color: 3
+      arrow: 4
+    - color: 0
+      arrow: 3
+    correct: 4
+  - doors:
+    - color: 2
+      arrow: 1
+    - color: 1
+      arrow: 4
+    - color: 0
+      arrow: 2
+    - color: 3
+      arrow: 2
+    - color: 2
+      arrow: 3
+    - color: 1
+      arrow: 1
+    correct: 0
+  m_ColorMaterials:
+  - {fileID: 2100000, guid: 1a792f7440877b64a8ef64f038b142fb, type: 2}
+  - {fileID: 2100000, guid: 6d618cbb860a4ab4e9ca1d527bd14f63, type: 2}
+  - {fileID: 2100000, guid: 4816a95c7d2d19a49888c1578f01f6c5, type: 2}
+  - {fileID: 2100000, guid: 5291e682ea815ec4095ed1195e51f58c, type: 2}
+  m_ArrowLight: {fileID: 2100000, guid: ee79cb1a7c228b44a82d8de224f5263b, type: 2}
+  m_ArrowDark: {fileID: 2100000, guid: ae829e365c806074797771a8ab4463f4, type: 2}
   m_SpaceAnchor: {fileID: 1174004358}
   m_CorrectSpace: {fileID: 2592816521317740661, guid: c58041591ea7a414b92a0baf356687d6, type: 3}
   m_WrongSpaces:
@@ -10576,6 +10668,8 @@ MonoBehaviour:
   m_AllowedRole: 2
   m_Label: "\u7EFF \u2191"
   m_Panel: {fileID: 1379588622}
+  m_Slab: {fileID: 843096}
+  m_Arrow: {fileID: 21316318}
 --- !u!1 &1132101809
 GameObject:
   m_ObjectHideFlags: 0
@@ -11940,6 +12034,8 @@ MonoBehaviour:
   m_AllowedRole: 2
   m_Label: "\u7EA2"
   m_Panel: {fileID: 1982167811}
+  m_Slab: {fileID: 280939355}
+  m_Arrow: {fileID: 0}
 --- !u!1 &1356127536
 GameObject:
   m_ObjectHideFlags: 0
@@ -12395,6 +12491,8 @@ MonoBehaviour:
   m_AllowedRole: 2
   m_Label: "\u7EFF"
   m_Panel: {fileID: 1319037199}
+  m_Slab: {fileID: 1753341828}
+  m_Arrow: {fileID: 0}
 --- !u!1 &1409378955
 GameObject:
   m_ObjectHideFlags: 0

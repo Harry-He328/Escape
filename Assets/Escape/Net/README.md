@@ -84,9 +84,9 @@
 
 ## 门后空间（PortalDoorGroup / PortalDoor）
 
-- **PortalDoorGroup**：一层门。`Doors` 按 B 看过去从左到右排列；`Correct Index` 正确答案（可勾 `Randomize Each Attempt`）；`Space Anchor` 门后区域的位置；`Correct Space` / `Wrong Spaces` 开对 / 开错时在门后生成的预制体（开错时随机选一个）；`Wrong Fail Delay` 开错后多久判失败。
+- **PortalDoorGroup**：一层门。`Doors` 按 B 看过去从左到右排列；`Variants` 预设组合（每扇门的颜色 + 箭头、正确的门），每次加载 / 失败重开由主机轮换到下一组，门的外观和示意图一起变；没有组合时用 `Correct Index`；`Space Anchor` 门后区域的位置；`Correct Space` / `Wrong Spaces` 开对 / 开错时在门后生成的预制体（开错时随机选一个）；`Wrong Fail Delay` 开错后多久判失败。
 - 一层只能开一扇门，由主机判定，两边生成同一个空间；失败重开随场景一起重置。
-- **PortalDoor**：门根物体挂它（默认只有 B 能开），`Panel` 是开门时隐藏的门板，`Label` 是示意图上显示的描述。
+- **PortalDoor**：门根物体挂它（默认只有 B 能开），`Panel` 是开门时隐藏的门板，`Slab` / `Arrow` 用于切换组合时换颜色和箭头方向（箭头默认朝左），`Label` 是示意图上的描述（有组合时自动生成）。
 - 门后空间预制体里放 FailZone（Trigger）来判定掉落失败。
 - **DoorDiagramScreen**：A 的电脑（占位），按 E 打开 / 关闭示意图。
 - **CompleteEvent**：LevelTrigger 的一种，触发时完成指定事件（如走进公司大门）。
