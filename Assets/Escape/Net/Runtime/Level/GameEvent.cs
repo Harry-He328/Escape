@@ -25,6 +25,10 @@ namespace Escape.Net
         [Tooltip("从本事件开始（包括失败重开）时 B 的位置。留空则沿用 LevelContext 的出生点")]
         [SerializeField] Transform m_SpawnB;
 
+        [Header("任务（事件开始时设置，留空表示没有任务）")]
+        [TextArea(1, 3)] [SerializeField] string m_TaskA = "";
+        [TextArea(1, 3)] [SerializeField] string m_TaskB = "";
+
         [Header("状态切换")]
         [Tooltip("只在本事件进行中启用的物体（触发区、提示物等）")]
         [SerializeField] GameObject[] m_ActiveDuring = new GameObject[0];
@@ -73,6 +77,7 @@ namespace Escape.Net
         {
             IsRunning = true;
             SetAll(m_ActiveDuring, true);
+            if (IsServer && TaskBoard.Instance != null) TaskBoard.Instance.SetBoth(m_TaskA, m_TaskB);
             OnBegin();
         }
 

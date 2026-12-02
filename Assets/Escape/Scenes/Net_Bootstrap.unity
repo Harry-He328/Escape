@@ -901,6 +901,7 @@ GameObject:
   - component: {fileID: 1465764589}
   - component: {fileID: 1465764588}
   - component: {fileID: 1465764593}
+  - component: {fileID: 1465764594}
   m_Layer: 0
   m_Name: HUD
   m_TagString: Untagged
@@ -1038,6 +1039,18 @@ MonoBehaviour:
   m_SecondsPerChar: 0.15
   m_BaseSeconds: 1.5
   m_MinSeconds: 2.5
+--- !u!114 &1465764594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1465764587}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93cac5eaa98eac840b560ad4856a6c44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Escape.Net::Escape.Net.TaskBoard
 --- !u!1 &1468618477
 GameObject:
   m_ObjectHideFlags: 0

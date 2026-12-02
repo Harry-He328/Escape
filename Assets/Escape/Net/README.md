@@ -69,6 +69,19 @@
 - 自动时长 = max(最短秒数, 额外秒数 + 字数 × 每字秒数)，按两人中较长的文字算；参数在 IntertitlePlayer 上调。
 - 事件：`IntertitlePlayer.Started` / `Finished`（参数是 Id）。
 
+## 任务栏
+
+- 数据在 `Net_Bootstrap` 的 HUD 上的 **TaskBoard** 组件；显示暂时借用 NetStatusHud 的左上角框（临时外观）。
+- **GameEvent** 上填 `Task A` / `Task B`：事件开始时设置两人的任务（留空 = 没有任务）。
+- 事件进行中更新任务：放一个挂 **TaskUpdate** 的物体，对 A、B 分别选 Keep（不变）/ Set（改成指定文字）/ Clear（清空）。触发方式同字幕卡（事件开始、延时、走进区域、代码 `Fire()`）。同一次加载只生效一次。
+- 失败重开时任务清空，再由当前事件重新设置。
+- 代码：`TaskBoard.Instance.SetBoth(a, b)` / `Apply(...)`，本机当前任务 `LocalTask`，变化通知 `TaskBoard.LocalTaskChanged`。
+- 提示文字只写游戏确实知道的事实，不预设、不解读玩家按了什么键。
+
+## 触发器通用设置（LevelTrigger）
+
+字幕卡（Intertitle）和任务更新（TaskUpdate）共用：Manual / EventBegin / EventBeginDelay / ZoneEnter。ZoneEnter 需要本物体上有 Trigger 碰撞体。
+
 ## 常用接口
 
 所有 `Server…` / 标注「仅主机」的方法只能在主机上调用，用 `GameSession.Instance.IsServer` 判断。

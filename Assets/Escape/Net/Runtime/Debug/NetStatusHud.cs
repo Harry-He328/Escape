@@ -83,22 +83,20 @@ namespace Escape.Net
             if (session == null) return;
             NetGui.Begin();
 
-            // 左上角：状态
-            var level = session.CurrentLevel;
-            var ctx = LevelContext.Current;
-            var ev = ctx != null ? ctx.CurrentEvent : null;
-            var eventLine = ctx != null && ctx.EventCount > 0
-                ? $"事件 {session.EventIndex + 1}/{ctx.EventCount}：{ev?.Title}\n"
-                : "";
-            var info =
-                $"关卡 {session.LevelIndex + 1}/{session.Config.levels.Count}：{level?.displayName}\n" +
-                eventLine +
-                $"你的角色：{session.LocalRole}\n" +
-                $"{(session.TalkAllowed ? "【可以说话】" : "【禁止交流】")}\n" +
-                $"状态：{StateText(session.State)}";
-            if (!string.IsNullOrEmpty(m_Revealed)) info += "\n" + m_Revealed;
-            var height = 122 + (eventLine.Length > 0 ? 28 : 0) + (string.IsNullOrEmpty(m_Revealed) ? 0 : 28);
-            GUI.Box(new Rect(12, 12, 360, height), info, NetGui.Box);
+            // 字幕卡播放时不画任何界面（IMGUI 会盖在字幕卡上面）
+            if (IntertitlePlayer.Instance != null && IntertitlePlayer.Instance.IsPlaying) return;
+
+            // 左上角：任务栏（临时外观）
+            var board = TaskBoard.Instance;
+            var task = board != null ? board.LocalTask : "";
+            if (session.IsPlaying && !string.IsNullOrEmpty(task))
+            {
+                var updated = Time.unscaledTime - board.LocalChangedAt < 2f;
+                var header = updated ? "任务（已更新）" : "任务";
+                var content = header + "\n" + task;
+                var height = NetGui.Box.CalcHeight(new GUIContent(content), 380f);
+                GUI.Box(new Rect(12, 12, 380, height + 8), content, NetGui.Box);
+            }
 
             // 准星与交互提示
             var player = NetPlayer.Local;
@@ -127,7 +125,15 @@ namespace Escape.Net
                 GUI.Box(new Rect(Screen.width / 2f - 200, Screen.height / 2f - 50, 400, 100), "所有关卡已结束\n（主机按 F5 可从头再来）", NetGui.Box);
 
             if (session.IsServer)
-                GUI.Label(new Rect(12, Screen.height - 34, 900, 30), "调试（仅主机）：F4 上一个事件  F5 重开当前事件  F6 下一个事件  F7 模拟失败  F8 交换角色  F9 公布隐藏选择 test");
+            {
+                var ctx = LevelContext.Current;
+                var ev = ctx != null ? ctx.CurrentEvent : null;
+                var eventInfo = ctx != null && ctx.EventCount > 0
+                    ? $"事件 {session.EventIndex + 1}/{ctx.EventCount} {ev?.Title}　你是 {session.LocalRole}　"
+                    : "";
+                GUI.Label(new Rect(12, Screen.height - 34, 1400, 30),
+                    eventInfo + "调试：F4 上一个事件  F5 重开当前事件  F6 下一个事件  F7 模拟失败  F8 交换角色  F9 公布隐藏选择 test");
+            }
         }
 
         static string StateText(SessionState s)

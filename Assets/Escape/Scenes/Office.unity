@@ -955,6 +955,8 @@ MonoBehaviour:
   m_Title: "\u6CA1\u7A7F\u5DE5\u88C5"
   m_SpawnA: {fileID: 0}
   m_SpawnB: {fileID: 0}
+  m_TaskA: 
+  m_TaskB: 
   m_ActiveDuring: []
   m_EnableAfter: []
   m_DisableAfter: []
@@ -5211,6 +5213,8 @@ MonoBehaviour:
   m_Title: "\u76D1\u63A7\u5BA4\u4E0E\u9ED1\u6697\u8FF7\u5BAB"
   m_SpawnA: {fileID: 0}
   m_SpawnB: {fileID: 0}
+  m_TaskA: 
+  m_TaskB: 
   m_ActiveDuring: []
   m_EnableAfter: []
   m_DisableAfter: []
@@ -6981,6 +6985,8 @@ MonoBehaviour:
   m_Title: "\u9009\u5DE5\u4F5C\u670D"
   m_SpawnA: {fileID: 0}
   m_SpawnB: {fileID: 0}
+  m_TaskA: 
+  m_TaskB: 
   m_ActiveDuring: []
   m_EnableAfter: []
   m_DisableAfter: []
@@ -7300,6 +7306,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2127439012}
+  - {fileID: 2021956501}
   m_Father: {fileID: 901176101}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1634168860
@@ -7318,6 +7325,8 @@ MonoBehaviour:
   m_Title: "\u8FDB\u5165\u516C\u53F8"
   m_SpawnA: {fileID: 0}
   m_SpawnB: {fileID: 0}
+  m_TaskA: '[TEST] Task for A'
+  m_TaskB: '[TEST] Task for B'
   m_ActiveDuring: []
   m_EnableAfter: []
   m_DisableAfter: []
@@ -7914,6 +7923,8 @@ MonoBehaviour:
   m_Title: "\u7ED3\u5C40"
   m_SpawnA: {fileID: 0}
   m_SpawnB: {fileID: 0}
+  m_TaskA: 
+  m_TaskB: 
   m_ActiveDuring: []
   m_EnableAfter: []
   m_DisableAfter: []
@@ -9406,6 +9417,8 @@ MonoBehaviour:
   m_Title: "\u88AB\u56F0\u50A8\u85CF\u5BA4"
   m_SpawnA: {fileID: 0}
   m_SpawnB: {fileID: 0}
+  m_TaskA: 
+  m_TaskB: 
   m_ActiveDuring: []
   m_EnableAfter: []
   m_DisableAfter: []
@@ -9780,6 +9793,58 @@ Transform:
   - {fileID: 328323329}
   m_Father: {fileID: 623198345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2021956500
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2021956501}
+  - component: {fileID: 2021956502}
+  m_Layer: 0
+  m_Name: TEST_TaskHint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2021956501
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2021956500}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1634168859}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2021956502
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2021956500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 788896cedb5e10f4e8b979eea4cc06ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Escape.Net::Escape.Net.TaskUpdate
+  m_Trigger: 2
+  m_Event: {fileID: 1634168860}
+  m_Delay: 15
+  m_ZoneRole: 0
+  m_ChangeA: 0
+  m_TextA: 
+  m_ChangeB: 1
+  m_TextB: '[TEST] Hint for B after 15 seconds'
 --- !u!1 &2027669763
 GameObject:
   m_ObjectHideFlags: 0
@@ -10287,6 +10352,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edde7545e6150154e91a5b22a2d5dd40, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Escape.Net::Escape.Net.Intertitle
+  m_Trigger: 1
+  m_Event: {fileID: 1634168860}
+  m_Delay: 0
+  m_ZoneRole: 0
   m_Id: test_entrance
   m_Cards:
   - textA: '[TEST] Public card'
@@ -10295,10 +10364,6 @@ MonoBehaviour:
   - textA: '[TEST] A sees this line'
     textB: '[TEST] B sees a different line'
     duration: 0
-  m_Trigger: 1
-  m_Event: {fileID: 1634168860}
-  m_Delay: 0
-  m_ZoneRole: 0
   m_ReplayOnRestart: 1
 --- !u!1 &2133539822
 GameObject:
