@@ -1,0 +1,108 @@
+# 联网层接入说明
+
+局域网双人联机。一台电脑「创建房间」当主机，另一台输入主机 IP「加入」。
+所有判定（关卡切换、失败、出口确认、隐藏选择）都在主机上执行。
+
+## 目录
+
+| 路径 | 内容 |
+|---|---|
+| `Runtime/Core` | 会话（GameSession）、出口确认（ExitSync）、隐藏选择（PrivateChoices）、连接界面（NetLauncher） |
+| `Runtime/Level` | 关卡里摆放的组件：LevelContext、NetDoor、ExitButton、FailZone、Interactable 基类 |
+| `Runtime/Player` | 联网玩家与临时第一人称移动 |
+| `Runtime/Debug` | 临时状态界面和主机调试快捷键 |
+> **待搭建（在编辑器里通过 MCP 完成）**：启动场景（NetworkManager + UnityTransport + NetLauncher/NetStatusHud/NetDebugHotkeys + 菜单摄像机）、
+> 玩家预制体（CharacterController + NetworkObject + NetworkTransform[Owner] + NetPlayer + FirstPersonController + PlayerInteractor + 摄像机）、
+> 会话预制体（NetworkObject + GameSession，自动附带 ExitSync、PrivateChoices）、关卡顺序配置 `GameFlowConfig`、测试关卡。
+> 启动场景必须是打包列表第 0 个。
+
+## 运行与测试
+
+- **编辑器里单人看效果**：打开 `Net_Bootstrap`，运行，点「创建房间」。要两人到齐才会开始。
+- **编辑器里双人测试**：菜单 Window → Multiplayer → Multiplayer Play Mode，勾选 Player 2，运行后一个窗口「创建房间」，另一个输入 `127.0.0.1`「加入」。
+- **两台电脑**：打包后把整个文件夹拷到两台电脑，连同一个路由器或热点。
+- **命令行参数**（可选）：`Escape.exe -escape-host` 直接创建房间；`Escape.exe -escape-join 192.168.1.23` 直接加入。
+- 操作：WASD 移动，Shift 跑，鼠标看，E 交互，Esc 释放鼠标、点击画面重新锁定。
+- 主机调试键：F5 重开本关 / 全部结束后从头开始，F6 下一关，F7 模拟失败，F8 交换角色，F9 公布隐藏选择 `test`。
+
+## 新增一个关卡
+
+1. 新建场景，把两名玩家的空间放在**相距很远**的位置（例如 A 在原点，B 在 x=60），保证互相看不见。
+2. 场景里放一个物体，挂 **LevelContext**：
+   - `Spawn Phases` 至少一组，填 A、B 的出生点（Transform，蓝色朝向即玩家朝向）。
+   - 关卡中途要换角色并换位置，就再加一组。
+   - 勾选 `Exit Locked At Start` 表示出口一开始锁着，等谜题解开再解锁。
+3. 两个空间各放一个出口按钮（挂 **ExitButton**，需要非 Trigger 的 Collider）和一扇出口门（挂 **NetDoor**，id 为 `exit`）。
+4. 把场景加入 Build Profiles 的场景列表。
+5. 在 `Generated/GameFlowConfig.asset` 的 `Levels` 里加一条：场景名、主机担任 A 还是 B、本关能否说话。顺序就是游玩顺序。
+
+## 常用接口
+
+所有 `Server…` / 标注「仅主机」的方法只能在主机上调用，用 `GameSession.Instance.IsServer` 判断。
+
+**查询**（两台电脑都可以用）
+
+```csharp
+var s = GameSession.Instance;
+s.LocalRole          // 我在本关是 A 还是 B
+s.CurrentLevel       // 当前关卡配置（id、名称、能否说话…）
+s.IsPlaying          // 关卡是否进行中
+NetPlayer.Local      // 本机玩家（Camera、CanAct 等）
+```
+
+**事件**（每台电脑各自触发，用来接演出和界面）
+
+```csharp
+GameSession.LevelStarted      // 关卡开始，两人已就位
+GameSession.LevelFailed       // 关卡失败 → 奶蛙演出接这里；之后自动重开（延迟见配置 failRestartDelay）
+GameSession.LevelCompleted    // 过关
+GameSession.LocalRoleChanged  // A/B 交换
+GameSession.DoorOpened        // 某扇门被打开
+ExitSync.SyncMissed / ExitSync.ExitOpened
+PrivateChoices.Revealed       // 隐藏选择被公布
+```
+
+**失败、过关、开门**
+
+```csharp
+GameSession.Instance.RequestFail("原因");        // 任意一方：两人一起重开本关
+GameSession.Instance.CompleteLevel();            // 仅主机：直接过关（一般由出口确认自动触发）
+GameSession.Instance.OpenDoor("door_id");        // 仅主机：两边一起开门
+GameSession.Instance.SwapRoles(1);               // 仅主机：交换 A/B，并移到第 1 组出生点；传 -1 表示原地交换
+ExitSync.Instance.ServerSetLocked(false);        // 仅主机：解锁出口
+```
+
+**自己写交互物**：继承 `Interactable`，重写 `Interact()`。`m_AllowedRole` 可限制只有 A 或 B 能用。
+
+**同步关卡里的数据**（例如摄像头角度、画板笔画、输入框文字）
+
+```csharp
+GameSession.Instance.SendToPartner("cam", "30,15");      // 直接发给对方
+GameSession.MessageFromPartner += (channel, payload) => { ... };
+
+GameSession.Instance.SendToServer("answer", "3");        // 发给主机判定
+GameSession.ServerMessageReceived += (channel, payload, senderId) => { ... };  // 主机上接收
+GameSession.Instance.SendToRole(PlayerRole.A, "hint", "…");                    // 主机只发给 A
+GameSession.Instance.Broadcast("event", "…");                                   // 主机发给两人
+GameSession.MessageFromServer += (channel, payload) => { ... };
+```
+
+内容是字符串，格式自己定。适合低频数据（每秒几十次以内）。需要逐帧平滑同步的物体，可以另做带 NetworkObject 的预制体。
+
+**隐藏选择**（变异、最后一关开关）
+
+```csharp
+PrivateChoices.Instance.Submit("mutated", 1, final: true);   // 提交自己的选择；final = 之后不可更改
+PrivateChoices.Instance.TryGetMine("mutated", out var v);   // 只能查到自己的值
+// 仅主机：
+PrivateChoices.Instance.ServerTryGet(PlayerRole.A, "mutated", out var a);
+PrivateChoices.Instance.ServerReveal("switch");              // 结算时向两人公布
+```
+
+选择跟着玩家走，不跟着 A/B 角色走。新开一局时会自动清空。
+
+## 已知限制
+
+- 不支持断线重连：任何一方断开（强退约 10 秒后判定），两人都回到连接界面，需要从头开始。
+- 主机电脑理论上能读到对方的隐藏选择，演示场景下可接受。
+- 连接界面和状态界面都是临时的文字界面，正式界面做好后替换 `NetLauncher.OnGUI` 和 `NetStatusHud`。

@@ -1,0 +1,23 @@
+namespace Escape.Net
+{
+    /// <summary>出口按钮：A、B 各有一个，两人在 0.5 秒内各按一下才开门。</summary>
+    public class ExitButton : Interactable
+    {
+        void Reset() => m_Prompt = "按下出口按钮";
+
+        public override bool CanInteract(out string reason)
+        {
+            if (!base.CanInteract(out reason)) return false;
+            var exit = ExitSync.Instance;
+            if (exit == null) { reason = ""; return false; }
+            if (exit.IsOpened) { reason = "出口已打开"; return false; }
+            if (exit.IsLocked) { reason = "出口还锁着"; return false; }
+            return true;
+        }
+
+        public override void Interact()
+        {
+            if (ExitSync.Instance != null) ExitSync.Instance.Press();
+        }
+    }
+}
