@@ -46,5 +46,8 @@ namespace Escape.Net
         [Header("调试")]
         [Tooltip("从第几关开始（0 = 第一关），用于测试")]
         public int startLevelIndex = 0;
+
+        [Tooltip("起始关卡从第几个事件开始（0 = 第一个事件），用于测试")]
+        public int startEventIndex = 0;
     }
 }

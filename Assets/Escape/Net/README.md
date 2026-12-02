@@ -23,7 +23,7 @@
 - **两台电脑**：打包后把整个文件夹拷到两台电脑，连同一个路由器或热点。
 - **命令行参数**（可选）：`Escape.exe -escape-host` 直接创建房间；`Escape.exe -escape-join 192.168.1.23` 直接加入。
 - 操作：WASD 移动，Shift 跑，鼠标看，E 交互，Esc 释放鼠标、点击画面重新锁定。
-- 主机调试键：F5 重开本关 / 全部结束后从头开始，F6 下一关，F7 模拟失败，F8 交换角色，F9 公布隐藏选择 `test`。
+- 主机调试键：F4 上一个事件，F5 重开当前事件 / 全部结束后从头开始，F6 下一个事件，F7 模拟失败，F8 交换角色，F9 公布隐藏选择 `test`。
 
 ## 新增一个关卡
 
@@ -35,6 +35,19 @@
 3. 两个空间各放一个出口按钮（挂 **ExitButton**，需要非 Trigger 的 Collider）和一扇出口门（挂 **NetDoor**，id 为 `exit`）。
 4. 把场景加入 Build Profiles 的场景列表。
 5. 在 `Generated/GameFlowConfig.asset` 的 `Levels` 里加一条：场景名、主机担任 A 还是 B、本关能否说话。顺序就是游玩顺序。
+
+## 事件推进
+
+整个游戏在 Office 一个场景里，按事件推进，不切换场景。
+
+- 每个事件是场景里一个挂 **GameEvent** 的物体，按顺序拖进 **LevelContext** 的 `Events` 列表。
+- 事件可以指定自己的 A、B 出生点；不指定就用 LevelContext 的出生点。
+- `Active During`：只在本事件进行中启用的物体；`Enable After` / `Disable After`：本事件完成后启用 / 隐藏的物体。
+- 完成当前事件：`GetComponent<GameEvent>().Complete()` 或 `GameSession.Instance.RequestCompleteEvent(序号)`，任意一方都可以调用。最后一个事件完成后本关结束。
+- 失败（`RequestFail`）会重新加载场景，从当前事件开始；排在前面的事件直接套用"完成后"的状态。
+- 复杂事件继承 GameEvent，重写 `OnBegin` / `OnEnd` / `OnAppliedCompleted`（两台电脑都会调用，主机专属逻辑用 `IsServer` 判断）。
+- 测试时可在 `GameFlowConfig` 的 `Start Event Index` 指定从第几个事件开始。
+- 事件切换通知：`GameSession.EventStarted`（参数是事件序号），当前序号 `GameSession.Instance.EventIndex`。
 
 ## 常用接口
 

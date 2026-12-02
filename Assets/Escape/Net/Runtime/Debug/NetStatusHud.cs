@@ -59,7 +59,7 @@ namespace Escape.Net
             Show($"进入：{level?.displayName}　你是 {s.LocalRole}　{(s.TalkAllowed ? "本关可以说话" : "本关禁止交流")}", 3.5f);
         }
 
-        void OnLevelFailed(LevelEntry level, string reason) => Show($"失败：{reason}，即将重开本关", 3f);
+        void OnLevelFailed(LevelEntry level, string reason) => Show($"失败：{reason}，即将从当前事件重开", 3f);
         void OnRoleChanged(PlayerRole role) => Show($"角色交换！你现在是 {role}", 3f);
         void OnRunFinished()
         {
@@ -85,13 +85,20 @@ namespace Escape.Net
 
             // 左上角：状态
             var level = session.CurrentLevel;
+            var ctx = LevelContext.Current;
+            var ev = ctx != null ? ctx.CurrentEvent : null;
+            var eventLine = ctx != null && ctx.EventCount > 0
+                ? $"事件 {session.EventIndex + 1}/{ctx.EventCount}：{ev?.Title}\n"
+                : "";
             var info =
                 $"关卡 {session.LevelIndex + 1}/{session.Config.levels.Count}：{level?.displayName}\n" +
+                eventLine +
                 $"你的角色：{session.LocalRole}\n" +
                 $"{(session.TalkAllowed ? "【可以说话】" : "【禁止交流】")}\n" +
                 $"状态：{StateText(session.State)}";
             if (!string.IsNullOrEmpty(m_Revealed)) info += "\n" + m_Revealed;
-            GUI.Box(new Rect(12, 12, 360, string.IsNullOrEmpty(m_Revealed) ? 122 : 150), info, NetGui.Box);
+            var height = 122 + (eventLine.Length > 0 ? 28 : 0) + (string.IsNullOrEmpty(m_Revealed) ? 0 : 28);
+            GUI.Box(new Rect(12, 12, 360, height), info, NetGui.Box);
 
             // 准星与交互提示
             var player = NetPlayer.Local;
@@ -120,7 +127,7 @@ namespace Escape.Net
                 GUI.Box(new Rect(Screen.width / 2f - 200, Screen.height / 2f - 50, 400, 100), "所有关卡已结束\n（主机按 F5 可从头再来）", NetGui.Box);
 
             if (session.IsServer)
-                GUI.Label(new Rect(12, Screen.height - 34, 900, 30), "调试（仅主机）：F5 从头/重开本关  F6 下一关  F7 模拟失败  F8 交换角色  F9 公布隐藏选择 test");
+                GUI.Label(new Rect(12, Screen.height - 34, 900, 30), "调试（仅主机）：F4 上一个事件  F5 重开当前事件  F6 下一个事件  F7 模拟失败  F8 交换角色  F9 公布隐藏选择 test");
         }
 
         static string StateText(SessionState s)

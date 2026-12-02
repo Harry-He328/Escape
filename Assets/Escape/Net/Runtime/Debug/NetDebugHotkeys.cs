@@ -5,7 +5,8 @@ namespace Escape.Net
 {
     /// <summary>
     /// 主机上的调试快捷键：
-    /// F5 重开本关（全部结束后则从头开始） / F6 下一关 / F7 模拟失败 / F8 交换角色 / F9 公布隐藏选择 "test"
+    /// F4 上一个事件 / F5 重开当前事件（全部结束后则从头开始） / F6 下一个事件 /
+    /// F7 模拟失败 / F8 交换角色 / F9 公布隐藏选择 "test"
     /// </summary>
     public class NetDebugHotkeys : MonoBehaviour
     {
@@ -17,6 +18,8 @@ namespace Escape.Net
             var kb = Keyboard.current;
             if (s == null || !s.IsServer || kb == null) return;
 
+            if (kb.f4Key.wasPressedThisFrame) s.JumpToEvent(s.EventIndex - 1);
+
             if (kb.f5Key.wasPressedThisFrame)
             {
                 if (s.State == SessionState.Finished) s.StartRun(0);
@@ -25,7 +28,7 @@ namespace Escape.Net
 
             if (kb.f6Key.wasPressedThisFrame)
             {
-                if (s.IsPlaying) s.CompleteLevel();
+                if (s.IsPlaying) s.RequestCompleteEvent(s.EventIndex);
                 else s.JumpToLevel(s.LevelIndex + 1);
             }
 

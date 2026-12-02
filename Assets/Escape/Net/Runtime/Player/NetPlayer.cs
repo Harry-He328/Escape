@@ -6,7 +6,7 @@ namespace Escape.Net
 {
     /// <summary>
     /// 联网玩家。自己的移动在本机直接生效再同步出去（NetworkTransform 设为 Owner 权威）。
-    /// 对方的玩家对象在本机不显示、不碰撞，因为两人始终处于不同空间。
+    /// 第一人称：自己的身体在本机隐藏；对方的身体正常显示并参与碰撞（两人会在办公区见面）。
     /// </summary>
     public class NetPlayer : NetworkBehaviour
     {
@@ -37,8 +37,8 @@ namespace Escape.Net
 
         public override void OnNetworkSpawn()
         {
-            // 第一人称：自己看不到自己的身体；对方的身体也不显示（两人互相看不见）
-            if (m_Body != null) m_Body.SetActive(false);
+            // 第一人称：自己看不到自己的身体，对方的身体正常显示
+            if (m_Body != null) m_Body.SetActive(!IsOwner);
 
             if (IsOwner)
             {
@@ -48,8 +48,9 @@ namespace Escape.Net
             }
             else
             {
+                // 对方的 CharacterController 保持启用，只作为碰撞体，让两人不会互相穿过；
+                // 位置由 NetworkTransform 同步，不在本机驱动移动。
                 m_Camera.gameObject.SetActive(false);
-                m_Controller.enabled = false;
                 m_Motor.enabled = false;
                 m_Interactor.enabled = false;
             }

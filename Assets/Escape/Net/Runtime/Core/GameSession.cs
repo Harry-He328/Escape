@@ -28,6 +28,8 @@ namespace Escape.Net
         public static event Action<PlayerRole> LocalRoleChanged;
         /// <summary>所有关卡结束。</summary>
         public static event Action RunFinished;
+        /// <summary>关卡中途进入下一个事件（参数：事件序号）。关卡开始时的第一个事件不触发它，用 LevelStarted + EventIndex。</summary>
+        public static event Action<int> EventStarted;
         /// <summary>某扇门被打开（参数：门的 id）。</summary>
         public static event Action<string> DoorOpened;
         /// <summary>收到主机发来的消息（频道, 内容）。</summary>
@@ -44,6 +46,7 @@ namespace Escape.Net
         int m_LevelIndex = -1;
         bool m_HostIsA = true;
         int m_SpawnPhase;
+        int m_EventIndex;
         SessionState m_State = SessionState.Idle;
         int m_LoadCounter;
 
@@ -60,6 +63,8 @@ namespace Escape.Net
         public SessionState State => m_State;
         public int LevelIndex => m_LevelIndex;
         public int SpawnPhase => m_SpawnPhase;
+        /// <summary>当前关卡里正在进行的事件序号。失败重开时从这个事件开始。</summary>
+        public int EventIndex => m_EventIndex;
         /// <summary>每次开始加载关卡（含重开）+1，用于判断玩家是否已被放到本次的出生点。</summary>
         public int LoadCounter => m_LoadCounter;
         public bool IsPlaying => m_State == SessionState.Playing;
@@ -133,7 +138,7 @@ namespace Escape.Net
         /// <summary>【仅主机】把当前会话状态推送给加入方。每次修改状态后、发送事件前调用。</summary>
         void PushState()
         {
-            SyncStateRpc(m_LevelIndex, m_HostIsA, m_SpawnPhase, m_State, m_LoadCounter);
+            SyncStateRpc(m_LevelIndex, m_HostIsA, m_SpawnPhase, m_EventIndex, m_State, m_LoadCounter);
         }
 
         void SetHostIsA(bool hostIsA)
@@ -144,12 +149,13 @@ namespace Escape.Net
         }
 
         [Rpc(SendTo.NotServer)]
-        void SyncStateRpc(int levelIndex, bool hostIsA, int spawnPhase, SessionState state, int loadCounter)
+        void SyncStateRpc(int levelIndex, bool hostIsA, int spawnPhase, int eventIndex, SessionState state, int loadCounter)
         {
             var roleChanged = hostIsA != m_HostIsA;
             m_LevelIndex = levelIndex;
             m_HostIsA = hostIsA;
             m_SpawnPhase = spawnPhase;
+            m_EventIndex = eventIndex;
             m_State = state;
             m_LoadCounter = loadCounter;
             if (roleChanged) LocalRoleChanged?.Invoke(LocalRole);
@@ -162,6 +168,7 @@ namespace Escape.Net
         {
             if (!IsServer) return;
             m_Choices.ServerResetAll();
+            m_EventIndex = levelIndex == m_Config.startLevelIndex ? Mathf.Max(0, m_Config.startEventIndex) : 0;
             GoToLevel(levelIndex);
         }
 
@@ -175,7 +182,7 @@ namespace Escape.Net
             RunDelayed(m_Config.failRestartDelay, RestartLevel);
         }
 
-        /// <summary>【仅主机】立即重开当前关。</summary>
+        /// <summary>【仅主机】立即重开当前关，从当前事件开始。</summary>
         public void RestartLevel()
         {
             if (!IsServer || m_State == SessionState.Loading) return;
@@ -189,14 +196,59 @@ namespace Escape.Net
             m_State = SessionState.Completed;
             PushState();
             LevelCompletedRpc();
+            m_EventIndex = 0;
             GoToLevel(m_LevelIndex + 1);
         }
 
-        /// <summary>【仅主机，调试用】直接跳到某关。</summary>
+        /// <summary>【仅主机，调试用】直接跳到某关（从第一个事件开始）。</summary>
         public void JumpToLevel(int levelIndex)
         {
             if (!IsServer || m_State == SessionState.Loading) return;
+            m_EventIndex = 0;
             GoToLevel(levelIndex);
+        }
+
+        // ═════════════ 事件推进 ═════════════
+
+        /// <summary>
+        /// 任意一方调用：报告某个事件完成。只有它正是当前事件时才生效，
+        /// 主机随即进入下一个事件；最后一个事件完成则本关结束。
+        /// </summary>
+        public void RequestCompleteEvent(int eventIndex)
+        {
+            if (IsServer) ServerCompleteEvent(eventIndex);
+            else RequestCompleteEventRpc(eventIndex);
+        }
+
+        [Rpc(SendTo.Server)]
+        void RequestCompleteEventRpc(int eventIndex) => ServerCompleteEvent(eventIndex);
+
+        void ServerCompleteEvent(int eventIndex)
+        {
+            if (!IsServer || m_State != SessionState.Playing || eventIndex != m_EventIndex) return;
+
+            var context = FindContext(m_LoadedScene);
+            var count = context != null ? context.EventCount : 0;
+            if (m_EventIndex + 1 >= count)
+            {
+                CompleteLevel();
+                return;
+            }
+
+            m_EventIndex++;
+            PushState();
+            EventStartedRpc(m_EventIndex);
+        }
+
+        /// <summary>【仅主机，调试用】重新加载本关，并从指定事件开始。</summary>
+        public void JumpToEvent(int eventIndex)
+        {
+            if (!IsServer || m_State == SessionState.Loading) return;
+            var context = FindContext(m_LoadedScene);
+            var count = context != null ? context.EventCount : 0;
+            if (count == 0) return;
+            m_EventIndex = Mathf.Clamp(eventIndex, 0, count - 1);
+            GoToLevel(m_LevelIndex);
         }
 
         /// <summary>
@@ -319,7 +371,7 @@ namespace Escape.Net
                 var player = client.PlayerObject.GetComponent<NetPlayer>();
                 if (player == null) continue;
 
-                var spawn = context.GetSpawn(GetRole(client.ClientId), m_SpawnPhase);
+                var spawn = context.GetSpawn(GetRole(client.ClientId), m_SpawnPhase, m_EventIndex);
                 var pos = spawn != null ? spawn.position : Vector3.zero;
                 var rot = spawn != null ? spawn.rotation : Quaternion.identity;
                 player.TeleportRpc(pos, rot, m_LoadCounter);
@@ -403,6 +455,9 @@ namespace Escape.Net
 
         [Rpc(SendTo.ClientsAndHost)]
         void LevelCompletedRpc() => LevelCompleted?.Invoke(CurrentLevel);
+
+        [Rpc(SendTo.ClientsAndHost)]
+        void EventStartedRpc(int eventIndex) => EventStarted?.Invoke(eventIndex);
 
         [Rpc(SendTo.ClientsAndHost)]
         void RunFinishedRpc() => RunFinished?.Invoke();
