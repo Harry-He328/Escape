@@ -49,6 +49,26 @@
 - 测试时可在 `GameFlowConfig` 的 `Start Event Index` 指定从第几个事件开始。
 - 事件切换通知：`GameSession.EventStarted`（参数是事件序号），当前序号 `GameSession.Instance.EventIndex`。
 
+## 四键交流面板
+
+- 界面在 `Net_Bootstrap` 的 `HUD/CommPanelRoot`，逻辑在 HUD 上的 **CommPanel** 组件。只在关卡进行中显示。
+- 按键 1 / 2 / 3 / 4 = 左 / 右 / 红 / 绿（可在 CommPanel 的 `Keys` 里改）。按下后自己的按钮缩一下，对方面板上对应按钮亮起。
+- 灯还亮着时又收到同一个信号，会先短暂熄灭再亮，连按能分辨出来。
+- `CommPanel.Instance.SetLocalEnabled(false)`：本机面板不可用（例如没电），既不能发也看不到对方信号。每次进入或重开关卡自动恢复可用。
+- 事件：`CommPanel.LocalSent`（本机发出）、`CommPanel.PartnerReceived`（收到对方），参数是 `CommSignal`（Left / Right / Red / Green）。
+
+## 字幕卡
+
+- 界面在 `Net_Bootstrap` 的 `HUD/IntertitleRoot`，逻辑在 HUD 上的 **IntertitlePlayer** 组件。
+- 关卡里放一个挂 **Intertitle** 的物体（建议放在对应事件下面），填 `Id`（唯一）和 `Cards`：
+  - 每张卡有 `Text A`、`Text B`（B 留空表示和 A 相同）、`Duration`（0 = 按字数自动）。
+  - `Trigger`：Manual（代码调用 `Play()`）/ EventBegin（事件开始时）/ EventBeginDelay（事件开始后 Delay 秒）/ ZoneEnter（玩家走进本物体上的 Trigger 碰撞体，可限定角色）。
+  - `Replay On Restart`：失败重开后是否再播放。
+- 由主机统一播放，两边同时开始、同时结束；同一次加载只播一次；多组会排队，不重叠。
+- 播放期间冻结移动、视角、交互和面板（`FirstPersonController.FreezeCount`），不释放鼠标。
+- 自动时长 = max(最短秒数, 额外秒数 + 字数 × 每字秒数)，按两人中较长的文字算；参数在 IntertitlePlayer 上调。
+- 事件：`IntertitlePlayer.Started` / `Finished`（参数是 Id）。
+
 ## 常用接口
 
 所有 `Server…` / 标注「仅主机」的方法只能在主机上调用，用 `GameSession.Instance.IsServer` 判断。

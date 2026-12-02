@@ -2,9 +2,9 @@
     "name": "Escape.Net",
     "rootNamespace": "Escape.Net",
     "references": [
-        "Unity.Netcode.Runtime",
-        "Unity.Networking.Transport",
-        "Unity.InputSystem"
+        "GUID:1491147abca9d7d4bb7105af628b223e",
+        "GUID:f2d49d9fa7e7eb3418e39723a7d3b92f",
+        "GUID:75469ad4d38634e559750d17036d5f7c"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -31,6 +31,12 @@ namespace Escape.Net
         /// <summary>界面打开时 +1、关闭时 -1；大于 0 时不响应移动和视角，并释放鼠标。</summary>
         public static int InputBlockers;
 
+        /// <summary>过场（如字幕卡）开始时 +1、结束时 -1；大于 0 时不响应移动、视角和交互，但不释放鼠标。</summary>
+        public static int FreezeCount;
+
+        /// <summary>当前是否暂停玩家输入（界面打开或过场中）。</summary>
+        public static bool InputSuspended => InputBlockers > 0 || FreezeCount > 0;
+
         CharacterController m_Controller;
         Vector3 m_PlanarVelocity;
         float m_Yaw;
@@ -77,7 +83,7 @@ namespace Escape.Net
 
             var kb = Keyboard.current;
             var mouse = Mouse.current;
-            var inputAllowed = InputBlockers <= 0;
+            var inputAllowed = !InputSuspended;
 
             if (inputAllowed && Cursor.lockState == CursorLockMode.Locked && mouse != null)
             {

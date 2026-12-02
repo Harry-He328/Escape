@@ -25,7 +25,7 @@ namespace Escape.Net
             TargetBlockReason = null;
             // m_Player 为空表示单机测试模式
             if (m_Player != null && (!m_Player.IsOwner || !m_Player.CanAct)) return;
-            if (FirstPersonController.InputBlockers > 0) return;
+            if (FirstPersonController.InputSuspended) return;
 
             var ray = new Ray(m_Camera.transform.position, m_Camera.transform.forward);
             if (!Physics.Raycast(ray, out var hit, m_Range, m_Mask, QueryTriggerInteraction.Ignore)) return;
