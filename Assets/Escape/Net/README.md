@@ -82,6 +82,15 @@
 
 字幕卡（Intertitle）和任务更新（TaskUpdate）共用：Manual / EventBegin / EventBeginDelay / ZoneEnter。ZoneEnter 需要本物体上有 Trigger 碰撞体。
 
+## 门后空间（PortalDoorGroup / PortalDoor）
+
+- **PortalDoorGroup**：一层门。`Doors` 按 B 看过去从左到右排列；`Correct Index` 正确答案（可勾 `Randomize Each Attempt`）；`Space Anchor` 门后区域的位置；`Correct Space` / `Wrong Spaces` 开对 / 开错时在门后生成的预制体（开错时随机选一个）；`Wrong Fail Delay` 开错后多久判失败。
+- 一层只能开一扇门，由主机判定，两边生成同一个空间；失败重开随场景一起重置。
+- **PortalDoor**：门根物体挂它（默认只有 B 能开），`Panel` 是开门时隐藏的门板，`Label` 是示意图上显示的描述。
+- 门后空间预制体里放 FailZone（Trigger）来判定掉落失败。
+- **DoorDiagramScreen**：A 的电脑（占位），按 E 打开 / 关闭示意图。
+- **CompleteEvent**：LevelTrigger 的一种，触发时完成指定事件（如走进公司大门）。
+
 ## 常用接口
 
 所有 `Server…` / 标注「仅主机」的方法只能在主机上调用，用 `GameSession.Instance.IsServer` 判断。
