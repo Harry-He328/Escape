@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Escape.Net
 {
@@ -47,13 +48,75 @@ namespace Escape.Net
         Coroutine m_Playing;
         string m_PlayingId;
         bool m_Frozen;
+        Canvas m_CardCanvas;   // 字幕卡所在的独立画布（Screen Space - Camera，走后处理）
+        Canvas m_HudCanvas;    // 常驻 Overlay 界面（面板、绘图板）
 
         public bool IsPlaying => m_Playing != null;
 
         void Awake()
         {
             Instance = this;
+            m_HudCanvas = GetComponent<Canvas>();
+            SetUpCardCanvas();
             if (m_Root != null) m_Root.SetActive(false);
+        }
+
+        /// <summary>
+        /// 把全屏卡片挂到独立的 Screen Space - Camera 画布上。相机渲染的 UI 在透明队列里，
+        /// 默片后处理（SilentFilm Renderer Feature）才会作用到卡片上；Overlay 画布永远画在后处理之后。
+        /// 场景里已有 IntertitleCanvas 就复用，没有就新建一个。
+        /// </summary>
+        void SetUpCardCanvas()
+        {
+            if (m_Root == null) return;
+
+            if (m_CardCanvas == null)
+            {
+                var found = GameObject.Find("IntertitleCanvas");
+                if (found != null) m_CardCanvas = found.GetComponent<Canvas>();
+            }
+
+            if (m_CardCanvas == null)
+            {
+                // 必须是根画布：嵌套画布会继承 HUD 的 Overlay 渲染模式
+                var go = new GameObject("IntertitleCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+                go.transform.SetParent(null, false);
+                m_CardCanvas = go.GetComponent<Canvas>();
+                m_CardCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                m_CardCanvas.planeDistance = 0.1f;
+                m_CardCanvas.sortingOrder = 100;
+                var scaler = go.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                scaler.matchWidthOrHeight = 0.5f;
+            }
+
+            if (m_Root.transform.parent != m_CardCanvas.transform)
+                m_Root.transform.SetParent(m_CardCanvas.transform, false);
+            if (m_CastIntro != null) m_CastIntro.UseCardCanvas(m_CardCanvas);
+        }
+
+        /// <summary>
+        /// 显示 / 隐藏全屏字幕卡。卡片放在独立的 Screen Space - Camera 画布上，
+        /// 由本机玩家相机渲染，这样默片后处理（SilentFilm Renderer Feature）也会作用在卡片上。
+        /// Overlay 画布永远画在后处理之后，所以播放时把常驻界面关掉，免得盖在卡片上面。
+        /// </summary>
+        void ShowCard(bool show)
+        {
+            if (m_Root != null) m_Root.SetActive(show);
+            if (show) BindCamera();
+            if (m_HudCanvas != null) m_HudCanvas.enabled = !show;
+        }
+
+        /// <summary>把字幕卡画布的渲染相机指向本机玩家相机（没有玩家时退回主相机）。</summary>
+        void BindCamera()
+        {
+            if (m_CardCanvas == null) return;
+            var player = NetPlayer.Local;
+            var cam = player != null ? player.Camera : null;
+            if (cam == null) cam = Camera.main;
+            if (cam != null) m_CardCanvas.worldCamera = cam;
         }
 
         void OnDestroy()
@@ -117,6 +180,9 @@ namespace Escape.Net
 
         void Update()
         {
+            // 相机可能在卡片显示之后才就绪，显示期间持续尝试绑定
+            if (m_Playing != null && m_CardCanvas != null && m_CardCanvas.worldCamera == null) BindCamera();
+
             var s = GameSession.Instance;
             if (s == null || !s.IsServer || m_Queue.Count == 0) return;
             if (Time.unscaledTime < m_ServerBusyUntil) return;
@@ -154,11 +220,11 @@ namespace Escape.Net
         IEnumerator DeathRoutine(string text, float seconds)
         {
             SetFrozen(true);
-            if (m_Root != null) m_Root.SetActive(true);
+            ShowCard(true);
             if (m_Text != null) m_Text.text = text;
             yield return new WaitForSecondsRealtime(seconds);
             m_Playing = null;
-            if (m_Root != null) m_Root.SetActive(false);
+            ShowCard(false);
             SetFrozen(false);
         }
 
@@ -177,7 +243,7 @@ namespace Escape.Net
         IEnumerator PlayRoutine(Intertitle title)
         {
             SetFrozen(true);
-            if (m_Root != null) m_Root.SetActive(true);
+            ShowCard(true);
             Started?.Invoke(m_PlayingId);
 
             if (title.PlayCastIntro && m_CastIntro != null)
@@ -196,7 +262,7 @@ namespace Escape.Net
             var id = m_PlayingId;
             m_Playing = null;
             m_PlayingId = null;
-            if (m_Root != null) m_Root.SetActive(false);
+            ShowCard(false);
             SetFrozen(false);
             Finished?.Invoke(id);
         }
@@ -207,7 +273,7 @@ namespace Escape.Net
             if (m_CastIntro != null) m_CastIntro.Stop();
             m_Playing = null;
             m_PlayingId = null;
-            if (m_Root != null) m_Root.SetActive(false);
+            ShowCard(false);
             SetFrozen(false);
         }
 
@@ -224,7 +290,7 @@ namespace Escape.Net
         IEnumerator PlayDynamicRoutine((string a, string b)[] cards, Action onDone)
         {
             SetFrozen(true);
-            if (m_Root != null) m_Root.SetActive(true);
+            ShowCard(true);
 
             var role = GameSession.Instance != null ? GameSession.Instance.LocalRole : PlayerRole.A;
             foreach (var card in cards)
@@ -237,7 +303,7 @@ namespace Escape.Net
 
             m_Playing = null;
             m_PlayingId = null;
-            if (m_Root != null) m_Root.SetActive(false);
+            ShowCard(false);
             SetFrozen(false);
             onDone?.Invoke();
         }

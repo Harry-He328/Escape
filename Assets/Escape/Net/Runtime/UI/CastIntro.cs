@@ -42,6 +42,14 @@ namespace Escape.Net
             if (m_Root != null) m_Root.SetActive(false);
         }
 
+        /// <summary>把演员表挂到指定的画布（和字幕卡同一个 Screen Space - Camera 画布，才能吃到默片后处理）。</summary>
+        public void UseCardCanvas(Canvas canvas)
+        {
+            if (m_Root == null || canvas == null) return;
+            if (m_Root.transform.parent != canvas.transform)
+                m_Root.transform.SetParent(canvas.transform, false);
+        }
+
         /// <summary>播放一遍演员表（协程），播完隐藏。</summary>
         public IEnumerator Play()
         {
