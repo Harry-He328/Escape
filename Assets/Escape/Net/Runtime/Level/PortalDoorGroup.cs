@@ -9,8 +9,8 @@ namespace Escape.Net
     /// 一层门（例如入口的第一层 3 扇门）。同一层共用门后的同一块区域，平时是空的；
     /// 打开某扇门时，按对错在这块区域生成对应的空间预制体（对 = 通道，错 = 大海 / 虚空等）。
     ///
-    /// 由主机判定：一层只能开一扇门，开过之后其余的门锁住。开错门后玩家自己走进去会掉下去碰到
-    /// 空间里的 FailZone；如果不进去，Wrong Fail Delay 秒后也判定失败。
+    /// 由主机判定：一层只能开一扇门，开过之后其余的门锁住。开错门后身后的墙（PusherWall）推过来，
+    /// 碰到 B 即死亡；B 自己走进门后的空间会碰到 FailZone，同样死亡。Wrong Fail Delay 秒后兜底判定死亡。
     /// 两台电脑收到同样的结果后各自生成空间，失败重开时随场景一起销毁。
     /// </summary>
     public class PortalDoorGroup : MonoBehaviour
@@ -83,8 +83,10 @@ namespace Escape.Net
         [SerializeField] GameObject m_CorrectSpace;
         [Tooltip("开错门时生成的空间（每次从中随机选一个，例如大海、虚空）")]
         [SerializeField] GameObject[] m_WrongSpaces = new GameObject[0];
-        [Tooltip("开错门后，玩家没有掉下去的话，多少秒后判定失败")]
-        [SerializeField] float m_WrongFailDelay = 3f;
+        [Tooltip("开错门后从身后推过来的墙（可留空）")]
+        [SerializeField] PusherWall m_Pusher;
+        [Tooltip("兜底：开错门后过多少秒，B 还没死就直接判定 B 死亡")]
+        [SerializeField] float m_WrongFailDelay = 4.5f;
 
         int m_Correct;
         bool m_Opened;
@@ -156,17 +158,17 @@ namespace Escape.Net
             string color;
             switch (look.color)
             {
-                case DoorColor.Red: color = "红"; break;
-                case DoorColor.Green: color = "绿"; break;
-                case DoorColor.Yellow: color = "黄"; break;
-                default: color = "蓝"; break;
+                case DoorColor.Red: color = "Red"; break;
+                case DoorColor.Green: color = "Green"; break;
+                case DoorColor.Yellow: color = "Yellow"; break;
+                default: color = "Blue"; break;
             }
             switch (look.arrow)
             {
-                case ArrowDir.Left: return color + " ←";
-                case ArrowDir.Right: return color + " →";
-                case ArrowDir.Up: return color + " ↑";
-                case ArrowDir.Down: return color + " ↓";
+                case ArrowDir.Left: return color + ", arrow LEFT";
+                case ArrowDir.Right: return color + ", arrow RIGHT";
+                case ArrowDir.Up: return color + ", arrow UP";
+                case ArrowDir.Down: return color + ", arrow DOWN";
                 default: return color;
             }
         }
@@ -205,7 +207,7 @@ namespace Escape.Net
         {
             yield return new WaitForSeconds(m_WrongFailDelay);
             var s = GameSession.Instance;
-            if (s != null && s.IsPlaying && s.LoadCounter == loadCounter) s.FailLevel("开错了门");
+            if (s != null && s.IsPlaying && s.LoadCounter == loadCounter) s.FailLevel("Opened the wrong door", PlayerRole.B);
         }
 
         void OnServerMessage(string channel, string payload)
@@ -229,6 +231,7 @@ namespace Escape.Net
 
             if (index >= 0 && index < m_Doors.Count && m_Doors[index] != null)
                 m_Doors[index].ShowOpen();
+            if (index != m_Correct && m_Pusher != null) m_Pusher.Push();
 
             var prefab = wrongSpace < 0 ? m_CorrectSpace
                 : wrongSpace < m_WrongSpaces.Length ? m_WrongSpaces[wrongSpace] : null;

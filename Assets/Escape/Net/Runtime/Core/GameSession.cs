@@ -30,6 +30,8 @@ namespace Escape.Net
         public static event Action RunFinished;
         /// <summary>关卡中途进入下一个事件（参数：事件序号）。关卡开始时的第一个事件不触发它，用 LevelStarted + EventIndex。</summary>
         public static event Action<int> EventStarted;
+        /// <summary>某个事件完成（参数：事件序号）。之后等该事件的间隔时间，再开始下一个事件或结束本关。</summary>
+        public static event Action<int> EventCompleted;
         /// <summary>某扇门被打开（参数：门的 id）。</summary>
         public static event Action<string> DoorOpened;
         /// <summary>收到主机发来的消息（频道, 内容）。</summary>
@@ -54,6 +56,7 @@ namespace Escape.Net
         string m_LoadedScene;
         int m_PendingLevel = -1;
         Coroutine m_DelayRoutine;
+        bool m_BetweenEvents;
 
         ExitSync m_Exit;
         PrivateChoices m_Choices;
@@ -172,15 +175,21 @@ namespace Escape.Net
             GoToLevel(levelIndex);
         }
 
-        /// <summary>【仅主机】当前关失败：通知两人，延迟后两人一起重开当前关。</summary>
-        public void FailLevel(string reason)
+        /// <summary>
+        /// 【仅主机】当前关失败：通知两人，延迟后两人一起重开当前关。
+        /// 指定了死者时，两人先看死亡字幕卡（死者看"你死了"，另一人看"A/B 死了"），播完再重开。
+        /// </summary>
+        public void FailLevel(string reason, PlayerRole? victim = null)
         {
             if (!IsServer || m_State != SessionState.Playing) return;
             m_State = SessionState.Failed;
             PushState();
-            LevelFailedRpc(reason ?? "");
-            RunDelayed(m_Config.failRestartDelay, RestartLevel);
+            LevelFailedRpc(reason ?? "", victim.HasValue ? (int)victim.Value : -1);
+            RunDelayed(victim.HasValue ? m_Config.deathCardSeconds : m_Config.failRestartDelay, RestartLevel);
         }
+
+        /// <summary>最近一次失败的死者（没有人死则为 null）。在 LevelFailed 回调里读取。</summary>
+        public PlayerRole? FailVictim { get; private set; }
 
         /// <summary>【仅主机】立即重开当前关，从当前事件开始。</summary>
         public void RestartLevel()
@@ -225,19 +234,29 @@ namespace Escape.Net
 
         void ServerCompleteEvent(int eventIndex)
         {
-            if (!IsServer || m_State != SessionState.Playing || eventIndex != m_EventIndex) return;
+            if (!IsServer || m_State != SessionState.Playing || m_BetweenEvents || eventIndex != m_EventIndex) return;
 
             var context = FindContext(m_LoadedScene);
             var count = context != null ? context.EventCount : 0;
-            if (m_EventIndex + 1 >= count)
+            var ev = context != null ? context.GetEvent(eventIndex) : null;
+            var gap = ev != null ? ev.DelayAfter : 0f;
+            var last = m_EventIndex + 1 >= count;
+
+            // 先通知两边执行完成后的步骤；序号立刻前进，间隔里失败的话从下一个事件重开
+            EventCompletedRpc(eventIndex);
+            if (!last)
             {
-                CompleteLevel();
-                return;
+                m_EventIndex++;
+                PushState();
             }
 
-            m_EventIndex++;
-            PushState();
-            EventStartedRpc(m_EventIndex);
+            m_BetweenEvents = true;
+            RunDelayed(gap, () =>
+            {
+                m_BetweenEvents = false;
+                if (last) CompleteLevel();
+                else EventStartedRpc(m_EventIndex);
+            });
         }
 
         /// <summary>【仅主机，调试用】重新加载本关，并从指定事件开始。</summary>
@@ -278,6 +297,7 @@ namespace Escape.Net
                 StopCoroutine(m_DelayRoutine);
                 m_DelayRoutine = null;
             }
+            m_BetweenEvents = false;
 
             if (index < 0) index = 0;
             if (index >= m_Config.levels.Count)
@@ -397,14 +417,14 @@ namespace Escape.Net
         // ═════════════ 失败请求（任意一方可调用） ═════════════
 
         /// <summary>任意一方调用：报告当前关失败，两人一起重开。</summary>
-        public void RequestFail(string reason)
+        public void RequestFail(string reason, PlayerRole? victim = null)
         {
-            if (IsServer) FailLevel(reason);
-            else RequestFailRpc(reason ?? "");
+            if (IsServer) FailLevel(reason, victim);
+            else RequestFailRpc(reason ?? "", victim.HasValue ? (int)victim.Value : -1);
         }
 
         [Rpc(SendTo.Server)]
-        void RequestFailRpc(string reason) => FailLevel(reason);
+        void RequestFailRpc(string reason, int victim) => FailLevel(reason, victim < 0 ? (PlayerRole?)null : (PlayerRole)victim);
 
         // ═════════════ 通用消息 ═════════════
 
@@ -451,13 +471,20 @@ namespace Escape.Net
         void LevelStartedRpc() => LevelStarted?.Invoke(CurrentLevel);
 
         [Rpc(SendTo.ClientsAndHost)]
-        void LevelFailedRpc(string reason) => LevelFailed?.Invoke(CurrentLevel, reason);
+        void LevelFailedRpc(string reason, int victim)
+        {
+            FailVictim = victim < 0 ? (PlayerRole?)null : (PlayerRole)victim;
+            LevelFailed?.Invoke(CurrentLevel, reason);
+        }
 
         [Rpc(SendTo.ClientsAndHost)]
         void LevelCompletedRpc() => LevelCompleted?.Invoke(CurrentLevel);
 
         [Rpc(SendTo.ClientsAndHost)]
         void EventStartedRpc(int eventIndex) => EventStarted?.Invoke(eventIndex);
+
+        [Rpc(SendTo.ClientsAndHost)]
+        void EventCompletedRpc(int eventIndex) => EventCompleted?.Invoke(eventIndex);
 
         [Rpc(SendTo.ClientsAndHost)]
         void RunFinishedRpc() => RunFinished?.Invoke();

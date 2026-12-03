@@ -8,7 +8,7 @@ namespace Escape.Net
     /// </summary>
     public abstract class Interactable : MonoBehaviour
     {
-        [SerializeField] protected string m_Prompt = "交互";
+        [SerializeField] protected string m_Prompt = "Use";
         [SerializeField] protected RoleFilter m_AllowedRole = RoleFilter.Any;
 
         public virtual string Prompt => m_Prompt;
@@ -25,7 +25,7 @@ namespace Escape.Net
             }
             if (!m_AllowedRole.Allows(session.LocalRole))
             {
-                reason = "你的角色不能使用这个";
+                reason = "Your role cannot use this";
                 return false;
             }
             reason = null;

@@ -33,7 +33,14 @@ namespace Escape.Net
         [Tooltip("失败重开后是否再播放一次")]
         [SerializeField] bool m_ReplayOnRestart = true;
 
+        [Tooltip("播完后完成 Event 指定的事件（例如开场字幕播完进入第一关）")]
+        [SerializeField] bool m_CompleteEventWhenDone;
+
+        [Tooltip("在这组字幕卡之前先播放开场演员表（CastIntro）")]
+        [SerializeField] bool m_PlayCastIntro;
+
         public string Id => m_Id;
+        public bool PlayCastIntro => m_PlayCastIntro;
         public IReadOnlyList<Card> Cards => m_Cards;
         public bool ReplayOnRestart => m_ReplayOnRestart;
 
@@ -56,12 +63,19 @@ namespace Escape.Net
         {
             base.OnEnable();
             s_All.Add(this);
+            IntertitlePlayer.Finished += OnFinished;
         }
 
         protected override void OnDisable()
         {
             base.OnDisable();
             s_All.Remove(this);
+            IntertitlePlayer.Finished -= OnFinished;
+        }
+
+        void OnFinished(string id)
+        {
+            if (m_CompleteEventWhenDone && id == m_Id && Event != null) Event.Complete();
         }
     }
 }

@@ -95,6 +95,7 @@ namespace Escape.Net
             session.SendToPartner(k_Channel, ((int)signal).ToString());
             m_PressUntil[(int)signal] = Time.unscaledTime + m_PressFeedbackDuration;
             LocalSent?.Invoke(signal);
+            LocalSignals.Raise(SignalSource.Panel);
         }
 
         void OnLevelStarted(LevelEntry level)

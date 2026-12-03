@@ -26,6 +26,8 @@ namespace Escape.Net
         [Tooltip("全屏的字幕卡界面（黑底 + 卡片），播放时显示")]
         [SerializeField] GameObject m_Root;
         [SerializeField] UnityEngine.UI.Text m_Text;
+        [Tooltip("开场演员表（勾选了 Play Cast Intro 的字幕卡组会先播放它）")]
+        [SerializeField] CastIntro m_CastIntro;
 
         [Header("自动时长（单张卡 duration 为 0 时使用）")]
         [Tooltip("每个字符的阅读时间（秒）")]
@@ -130,6 +132,7 @@ namespace Escape.Net
         void OnLevelStarted(LevelEntry level)
         {
             // 新的一次加载（含失败重开）：清空本次加载的播放记录和队列
+            StopLocal();
             m_PlayedThisLoad.Clear();
             m_Queue.Clear();
             m_ServerBusyUntil = 0f;
@@ -139,6 +142,24 @@ namespace Escape.Net
         {
             m_Queue.Clear();
             StopLocal();
+
+            // 有人死亡：两人看死亡卡，播完由主机重开
+            var s = GameSession.Instance;
+            if (s == null || !s.FailVictim.HasValue) return;
+            var victim = s.FailVictim.Value;
+            var text = victim == s.LocalRole ? "YOU DIED." : (victim == PlayerRole.A ? "A DIED." : "B DIED.");
+            m_Playing = StartCoroutine(DeathRoutine(text, s.Config.deathCardSeconds));
+        }
+
+        IEnumerator DeathRoutine(string text, float seconds)
+        {
+            SetFrozen(true);
+            if (m_Root != null) m_Root.SetActive(true);
+            if (m_Text != null) m_Text.text = text;
+            yield return new WaitForSecondsRealtime(seconds);
+            m_Playing = null;
+            if (m_Root != null) m_Root.SetActive(false);
+            SetFrozen(false);
         }
 
         // ───── 本机播放 ─────
@@ -159,6 +180,12 @@ namespace Escape.Net
             if (m_Root != null) m_Root.SetActive(true);
             Started?.Invoke(m_PlayingId);
 
+            if (title.PlayCastIntro && m_CastIntro != null)
+            {
+                if (m_Text != null) m_Text.text = "";
+                yield return m_CastIntro.Play();
+            }
+
             var role = GameSession.Instance != null ? GameSession.Instance.LocalRole : PlayerRole.A;
             foreach (var card in title.Cards)
             {
@@ -177,10 +204,49 @@ namespace Escape.Net
         void StopLocal()
         {
             if (m_Playing != null) StopCoroutine(m_Playing);
+            if (m_CastIntro != null) m_CastIntro.Stop();
             m_Playing = null;
             m_PlayingId = null;
             if (m_Root != null) m_Root.SetActive(false);
             SetFrozen(false);
+        }
+
+        // ───── 动态字幕卡（结局等运行时才确定的文字） ─────
+
+        /// <summary>在本机播放一组动态字幕卡，每张给 A、B 不同的文字；播完调用 onDone。</summary>
+        public void PlayDynamic((string a, string b)[] cards, Action onDone = null)
+        {
+            if (cards == null || cards.Length == 0) { onDone?.Invoke(); return; }
+            StopLocal();
+            m_Playing = StartCoroutine(PlayDynamicRoutine(cards, onDone));
+        }
+
+        IEnumerator PlayDynamicRoutine((string a, string b)[] cards, Action onDone)
+        {
+            SetFrozen(true);
+            if (m_Root != null) m_Root.SetActive(true);
+
+            var role = GameSession.Instance != null ? GameSession.Instance.LocalRole : PlayerRole.A;
+            foreach (var card in cards)
+            {
+                var a = card.a ?? "";
+                var b = card.b ?? "";
+                if (m_Text != null) m_Text.text = role == PlayerRole.B && !string.IsNullOrEmpty(b) ? b : a;
+                yield return new WaitForSecondsRealtime(CardDuration(a, b));
+            }
+
+            m_Playing = null;
+            m_PlayingId = null;
+            if (m_Root != null) m_Root.SetActive(false);
+            SetFrozen(false);
+            onDone?.Invoke();
+        }
+
+        /// <summary>动态卡时长：取 A、B 文字中较长的一句，保证两边同时结束。</summary>
+        float CardDuration(string a, string b)
+        {
+            var chars = Mathf.Max(a?.Length ?? 0, b?.Length ?? 0);
+            return Mathf.Max(m_MinSeconds, m_BaseSeconds + chars * m_SecondsPerChar);
         }
 
         void SetFrozen(bool frozen)
@@ -210,7 +276,7 @@ namespace Escape.Net
 
         float TotalDuration(Intertitle title)
         {
-            var total = 0f;
+            var total = title.PlayCastIntro && m_CastIntro != null ? m_CastIntro.Duration : 0f;
             foreach (var card in title.Cards) total += CardDuration(card);
             return total;
         }

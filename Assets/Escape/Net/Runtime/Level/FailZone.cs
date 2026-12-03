@@ -6,7 +6,7 @@ namespace Escape.Net
     [RequireComponent(typeof(Collider))]
     public class FailZone : MonoBehaviour
     {
-        [SerializeField] string m_Reason = "踩到了失败区域";
+        [SerializeField] string m_Reason = "Stepped into a fail zone";
         [SerializeField] RoleFilter m_AffectsRole = RoleFilter.Any;
 
         int m_ReportedForLoad = -1;
@@ -22,7 +22,7 @@ namespace Escape.Net
             if (m_ReportedForLoad == session.LoadCounter) return;
 
             m_ReportedForLoad = session.LoadCounter;
-            session.RequestFail(m_Reason);
+            session.RequestFail(m_Reason, session.LocalRole);
         }
     }
 }

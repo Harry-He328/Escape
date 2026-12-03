@@ -59,6 +59,14 @@ namespace Escape.Net
             m_Yaw = transform.eulerAngles.y;
         }
 
+        /// <summary>无缝传送后调用：视角左右转 deltaYaw 度，保留俯仰和速度（速度跟着一起转）。</summary>
+        public void RotateLook(float deltaYaw)
+        {
+            m_Yaw += deltaYaw;
+            m_PlanarVelocity = Quaternion.Euler(0f, deltaYaw, 0f) * m_PlanarVelocity;
+            ApplyLook();
+        }
+
         public void ResetLook(float yaw)
         {
             m_Yaw = yaw;

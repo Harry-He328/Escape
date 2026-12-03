@@ -56,24 +56,30 @@ namespace Escape.Net
             m_Finished = false;
             m_Revealed = "";
             var s = GameSession.Instance;
-            Show($"进入：{level?.displayName}　你是 {s.LocalRole}　{(s.TalkAllowed ? "本关可以说话" : "本关禁止交流")}", 3.5f);
+            Show($"Entering: {level?.displayName}   You are {s.LocalRole}   {(s.TalkAllowed ? "Talking allowed" : "No talking")}", 3.5f);
         }
 
-        void OnLevelFailed(LevelEntry level, string reason) => Show($"失败：{reason}，即将从当前事件重开", 3f);
-        void OnRoleChanged(PlayerRole role) => Show($"角色交换！你现在是 {role}", 3f);
+        void OnLevelFailed(LevelEntry level, string reason)
+        {
+            // 有人死亡时由死亡字幕卡表现，这里不再提示
+            var s = GameSession.Instance;
+            if (s != null && s.FailVictim.HasValue) return;
+            Show($"Failed: {reason}. Restarting this event...", 3f);
+        }
+        void OnRoleChanged(PlayerRole role) => Show($"Roles swapped! You are now {role}", 3f);
         void OnRunFinished()
         {
             m_Finished = true;
             Debug.Log("[Escape.Net] 所有关卡已结束");
         }
-        void OnLocalPress() => Show("你按下了出口按钮", 1.5f);
-        void OnSyncMissed() => Show("两人没有同时按下，请重新对齐", 2.5f);
-        void OnExitOpened() => Show("两人同时按下，出口打开！", 2.5f);
-        void OnSubmitted(string key, int value) => Show($"已提交隐藏选择 {key} = {value}（对方看不到）", 2f);
+        void OnLocalPress() => Show("You pressed the exit button", 1.5f);
+        void OnSyncMissed() => Show("Not pressed together. Try again.", 2.5f);
+        void OnExitOpened() => Show("Pressed together. The exit opens!", 2.5f);
+        void OnSubmitted(string key, int value) => Show($"Secret choice submitted: {key} = {value} (hidden from the other player)", 2f);
 
         void OnRevealed(string key, int? a, int? b)
         {
-            m_Revealed = $"公布 {key}：A = {(a.HasValue ? a.Value.ToString() : "未提交")}，B = {(b.HasValue ? b.Value.ToString() : "未提交")}";
+            m_Revealed = $"Revealed {key}: A = {(a.HasValue ? a.Value.ToString() : "none")}, B = {(b.HasValue ? b.Value.ToString() : "none")}";
             Debug.Log("[Escape.Net] " + m_Revealed);
         }
 
@@ -92,7 +98,7 @@ namespace Escape.Net
             if (session.IsPlaying && !string.IsNullOrEmpty(task))
             {
                 var updated = Time.unscaledTime - board.LocalChangedAt < 2f;
-                var header = updated ? "任务（已更新）" : "任务";
+                var header = updated ? "TASK (updated)" : "TASK";
                 var content = header + "\n" + task;
                 var height = NetGui.Box.CalcHeight(new GUIContent(content), 380f);
                 GUI.Box(new Rect(12, 12, 380, height + 8), content, NetGui.Box);
@@ -122,30 +128,43 @@ namespace Escape.Net
             }
 
             if (m_Finished)
-                GUI.Box(new Rect(Screen.width / 2f - 200, Screen.height / 2f - 50, 400, 100), "所有关卡已结束\n（主机按 F5 可从头再来）", NetGui.Box);
+                GUI.Box(new Rect(Screen.width / 2f - 200, Screen.height / 2f - 50, 400, 100), "All levels finished.\n(Host: press any F key to start over)", NetGui.Box);
 
             if (session.IsServer)
             {
                 var ctx = LevelContext.Current;
                 var ev = ctx != null ? ctx.CurrentEvent : null;
                 var eventInfo = ctx != null && ctx.EventCount > 0
-                    ? $"事件 {session.EventIndex + 1}/{ctx.EventCount} {ev?.Title}　你是 {session.LocalRole}　"
+                    ? $"Event {session.EventIndex} {ev?.Title}   You are {session.LocalRole}   "
                     : "";
-                GUI.Label(new Rect(12, Screen.height - 34, 1400, 30),
-                    eventInfo + "调试：F4 上一个事件  F5 重开当前事件  F6 下一个事件  F7 模拟失败  F8 交换角色  F9 公布隐藏选择 test");
+                GUI.Label(new Rect(12, Screen.height - 34, 1600, 30), eventInfo + "Debug: " + JumpKeysText(ctx));
             }
+        }
+
+        /// <summary>"F12 开场  F1 进入公司  F2 没穿工装 …"，和 NetDebugHotkeys 的按键一致。</summary>
+        static string JumpKeysText(LevelContext ctx)
+        {
+            if (ctx == null || ctx.EventCount == 0) return "";
+            var sb = new System.Text.StringBuilder();
+            var count = Mathf.Min(ctx.EventCount, 12);
+            for (var i = 0; i < count; i++)
+            {
+                var ev = ctx.GetEvent(i);
+                sb.Append(i == 0 ? "F12" : "F" + i).Append(' ').Append(ev != null ? ev.Title : "?").Append("  ");
+            }
+            return sb.ToString();
         }
 
         static string StateText(SessionState s)
         {
             switch (s)
             {
-                case SessionState.Loading: return "加载中";
-                case SessionState.Playing: return "进行中";
-                case SessionState.Failed: return "失败，即将重开";
-                case SessionState.Completed: return "过关";
-                case SessionState.Finished: return "全部结束";
-                default: return "未开始";
+                case SessionState.Loading: return "Loading";
+                case SessionState.Playing: return "Playing";
+                case SessionState.Failed: return "Failed, restarting";
+                case SessionState.Completed: return "Cleared";
+                case SessionState.Finished: return "All finished";
+                default: return "Not started";
             }
         }
     }

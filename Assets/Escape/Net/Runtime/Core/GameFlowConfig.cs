@@ -11,7 +11,7 @@ namespace Escape.Net
         public string id = "level";
 
         [Tooltip("显示用名称")]
-        public string displayName = "关卡";
+        public string displayName = "Level";
 
         [Tooltip("关卡场景名（必须加入 Build Profiles 的场景列表）")]
         public string sceneName = "";
@@ -42,6 +42,9 @@ namespace Escape.Net
         [Header("失败")]
         [Tooltip("失败后多久重开当前关（秒），之后可以给奶蛙演出留时间")]
         public float failRestartDelay = 1.0f;
+
+        [Tooltip("有人死亡时，死亡字幕卡（\"你死了\" / \"B 死了\"）停留的秒数，播完后重开")]
+        public float deathCardSeconds = 2.5f;
 
         [Header("调试")]
         [Tooltip("从第几关开始（0 = 第一关），用于测试")]

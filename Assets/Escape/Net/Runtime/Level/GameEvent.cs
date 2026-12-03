@@ -9,7 +9,8 @@ namespace Escape.Net
     /// 失败或调试跳转时，场景会重新加载并从当前事件开始：排在前面的事件会直接套用"已完成"状态
     /// （ApplyCompletedState），保证世界状态和正常玩到这里一致。
     ///
-    /// 简单的状态切换直接在 Inspector 里拖物体；复杂的事件逻辑继承本类重写回调。
+    /// 编排：开始时、完成后各一串步骤（等几秒 → 开门 / 关门 / 显示 / 隐藏 / 触发），完成后再等 Delay After 秒
+    /// 才开始下一个事件。事件进行中的编排用 StepTrigger。复杂的事件逻辑继承本类重写回调。
     /// </summary>
     public class GameEvent : MonoBehaviour
     {
@@ -17,7 +18,7 @@ namespace Escape.Net
         [SerializeField] string m_Id = "event";
 
         [Tooltip("显示用名称（调试界面）")]
-        [SerializeField] string m_Title = "事件";
+        [SerializeField] string m_Title = "Event";
 
         [Header("出生点（可选）")]
         [Tooltip("从本事件开始（包括失败重开）时 A 的位置。留空则沿用 LevelContext 的出生点")]
@@ -29,16 +30,31 @@ namespace Escape.Net
         [TextArea(1, 3)] [SerializeField] string m_TaskA = "";
         [TextArea(1, 3)] [SerializeField] string m_TaskB = "";
 
-        [Header("状态切换")]
+        [Header("穿着（勾选后，事件开始时设置两人的穿着；-1 = 没穿工装）")]
+        [SerializeField] bool m_SetOutfits;
+        [SerializeField] int m_OutfitA = NetPlayer.NoOutfit;
+        [SerializeField] int m_OutfitB = NetPlayer.NoOutfit;
+
+        [Header("面板（勾选 = 本事件中这个角色的四键面板没电，不能发也看不到对方的信号）")]
+        [SerializeField] bool m_PanelOffA;
+        [SerializeField] bool m_PanelOffB;
+
         [Tooltip("只在本事件进行中启用的物体（触发区、提示物等）")]
         [SerializeField] GameObject[] m_ActiveDuring = new GameObject[0];
-        [Tooltip("本事件完成后启用的物体")]
-        [SerializeField] GameObject[] m_EnableAfter = new GameObject[0];
-        [Tooltip("本事件完成后隐藏的物体（例如已经打开的门）")]
-        [SerializeField] GameObject[] m_DisableAfter = new GameObject[0];
+
+        [Header("编排（每一步：等几秒，再开门 / 关门 / 显示 / 隐藏 / 触发）")]
+        [Tooltip("事件开始后依次执行")]
+        [SerializeField] EventStep[] m_OnBegin = new EventStep[0];
+        [Tooltip("事件完成后依次执行")]
+        [SerializeField] EventStep[] m_OnComplete = new EventStep[0];
+        [Tooltip("完成后等几秒再开始下一个事件（最后一个事件则是结束本关前等待）")]
+        [SerializeField] float m_DelayAfter;
+
+        Coroutine m_BeginRoutine;
 
         public string Id => m_Id;
         public string Title => m_Title;
+        public float DelayAfter => m_DelayAfter;
         /// <summary>在 LevelContext 事件列表中的序号（由 LevelContext 设置）。</summary>
         public int Index { get; internal set; } = -1;
         /// <summary>本机上是否正在进行。</summary>
@@ -63,13 +79,13 @@ namespace Escape.Net
             SetAll(m_ActiveDuring, false);
         }
 
-        /// <summary>从后面的事件开始时，对前面的事件调用：直接套用完成后的状态。</summary>
+        /// <summary>从后面的事件开始时，对前面的事件调用：快进补上两串步骤，直接套用完成后的状态。</summary>
         internal void ApplyCompletedState()
         {
             IsRunning = false;
             SetAll(m_ActiveDuring, false);
-            SetAll(m_EnableAfter, true);
-            SetAll(m_DisableAfter, false);
+            EventStep.RunInstant(m_OnBegin);
+            EventStep.RunInstant(m_OnComplete);
             OnAppliedCompleted();
         }
 
@@ -78,6 +94,15 @@ namespace Escape.Net
             IsRunning = true;
             SetAll(m_ActiveDuring, true);
             if (IsServer && TaskBoard.Instance != null) TaskBoard.Instance.SetBoth(m_TaskA, m_TaskB);
+            if (IsServer && m_SetOutfits)
+            {
+                var a = NetPlayer.FindByRole(PlayerRole.A);
+                var b = NetPlayer.FindByRole(PlayerRole.B);
+                if (a != null) a.ServerSetOutfit(m_OutfitA);
+                if (b != null) b.ServerSetOutfit(m_OutfitB);
+            }
+            ApplyPanelPower();
+            m_BeginRoutine = StartCoroutine(EventStep.Run(m_OnBegin));
             OnBegin();
         }
 
@@ -85,10 +110,30 @@ namespace Escape.Net
         {
             if (!IsRunning) return;
             IsRunning = false;
+            if (m_BeginRoutine != null) StopCoroutine(m_BeginRoutine);
+            m_BeginRoutine = null;
             SetAll(m_ActiveDuring, false);
-            SetAll(m_EnableAfter, true);
-            SetAll(m_DisableAfter, false);
+            StartCoroutine(EventStep.Run(m_OnComplete));
+            if ((m_PanelOffA || m_PanelOffB) && CommPanel.Instance != null) CommPanel.Instance.SetLocalEnabled(true);
             OnEnd();
+        }
+
+        void OnEnable() => GameSession.LocalRoleChanged += OnLocalRoleChanged;
+        void OnDisable() => GameSession.LocalRoleChanged -= OnLocalRoleChanged;
+
+        void OnLocalRoleChanged(PlayerRole role)
+        {
+            if (IsRunning) ApplyPanelPower();
+        }
+
+        /// <summary>按本机角色设置本机面板有没有电（两台电脑各自执行）。</summary>
+        void ApplyPanelPower()
+        {
+            if (!m_PanelOffA && !m_PanelOffB) return;
+            var s = GameSession.Instance;
+            if (s == null || CommPanel.Instance == null) return;
+            var off = s.LocalRole == PlayerRole.A ? m_PanelOffA : m_PanelOffB;
+            CommPanel.Instance.SetLocalEnabled(!off);
         }
 
         // ───── 子类可重写（两台电脑都会调用；只在主机上执行的逻辑用 IsServer 判断） ─────

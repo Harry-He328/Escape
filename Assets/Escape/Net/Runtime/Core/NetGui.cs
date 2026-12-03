@@ -9,12 +9,26 @@ namespace Escape.Net
         static GUIStyle s_Box;
         static GUIStyle s_Center;
 
-        /// <summary>每个 OnGUI 开头调用，设置支持中文的字体。</summary>
+        /// <summary>
+        /// 界面字体：Unity 默认字体（LegacyRuntime），保证可读。
+        /// 默片风格的 Limelight 只用在字幕卡上（IntertitleRoot 里的 Text 直接引用）。
+        /// </summary>
+        public static Font UiFont
+        {
+            get
+            {
+                if (s_Font == null)
+                    s_Font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                return s_Font;
+            }
+        }
+
+        /// <summary>每个 OnGUI 开头调用，设置界面字体。</summary>
         public static void Begin()
         {
-            if (s_Font == null)
-                s_Font = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft YaHei", "Microsoft YaHei UI", "SimHei", "PingFang SC", "Arial" }, 18);
-            GUI.skin.font = s_Font;
+            var font = UiFont;
+            if (GUI.skin.font != font) { s_Box = null; s_Center = null; }
+            GUI.skin.font = font;
             GUI.skin.label.fontSize = 18;
             GUI.skin.button.fontSize = 18;
             GUI.skin.textField.fontSize = 18;

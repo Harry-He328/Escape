@@ -4,45 +4,46 @@ using UnityEngine.InputSystem;
 namespace Escape.Net
 {
     /// <summary>
-    /// 主机上的调试快捷键：
-    /// F4 上一个事件 / F5 重开当前事件（全部结束后则从头开始） / F6 下一个事件 /
-    /// F7 模拟失败 / F8 交换角色 / F9 公布隐藏选择 "test"
+    /// 主机上的调试快捷键：按下即重新加载本关并从对应事件开始，前面的事件全部快进（门、穿着、位置等都跟上）。
+    /// 编号和设计文档一致：F1 ~ F11 = 事件 1 ~ 11，F12 = 事件 0（开场）。全部关卡结束后，按任意一个则从头开始。
     /// </summary>
     public class NetDebugHotkeys : MonoBehaviour
     {
-        [SerializeField] string m_RevealKey = "test";
-
         void Update()
         {
             var s = GameSession.Instance;
             var kb = Keyboard.current;
             if (s == null || !s.IsServer || kb == null) return;
 
-            if (kb.f4Key.wasPressedThisFrame) s.JumpToEvent(s.EventIndex - 1);
+            var index = PressedEventIndex(kb);
+            if (index < 0) return;
 
-            if (kb.f5Key.wasPressedThisFrame)
+            if (s.State == SessionState.Finished)
             {
-                if (s.State == SessionState.Finished) s.StartRun(0);
-                else s.RestartLevel();
+                s.StartRun(0);
+                return;
             }
 
-            if (kb.f6Key.wasPressedThisFrame)
-            {
-                if (s.IsPlaying) s.RequestCompleteEvent(s.EventIndex);
-                else s.JumpToLevel(s.LevelIndex + 1);
-            }
+            var ctx = LevelContext.Current;
+            if (ctx == null || index >= ctx.EventCount) return;
+            s.JumpToEvent(index);
+        }
 
-            if (kb.f7Key.wasPressedThisFrame) s.FailLevel("调试：模拟失败");
-
-            if (kb.f8Key.wasPressedThisFrame)
-            {
-                var ctx = LevelContext.Current;
-                var phases = ctx != null ? ctx.SpawnPhaseCount : 0;
-                s.SwapRoles(phases > 1 ? (s.SpawnPhase + 1) % phases : -1);
-            }
-
-            if (kb.f9Key.wasPressedThisFrame && PrivateChoices.Instance != null)
-                PrivateChoices.Instance.ServerReveal(m_RevealKey);
+        static int PressedEventIndex(Keyboard kb)
+        {
+            if (kb.f12Key.wasPressedThisFrame) return 0;
+            if (kb.f1Key.wasPressedThisFrame) return 1;
+            if (kb.f2Key.wasPressedThisFrame) return 2;
+            if (kb.f3Key.wasPressedThisFrame) return 3;
+            if (kb.f4Key.wasPressedThisFrame) return 4;
+            if (kb.f5Key.wasPressedThisFrame) return 5;
+            if (kb.f6Key.wasPressedThisFrame) return 6;
+            if (kb.f7Key.wasPressedThisFrame) return 7;
+            if (kb.f8Key.wasPressedThisFrame) return 8;
+            if (kb.f9Key.wasPressedThisFrame) return 9;
+            if (kb.f10Key.wasPressedThisFrame) return 10;
+            if (kb.f11Key.wasPressedThisFrame) return 11;
+            return -1;
         }
     }
 }

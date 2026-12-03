@@ -626,7 +626,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d94ad0bce8ccc7a4f83b8749dd9a762b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Escape.Net::Escape.Net.FailZone
-  m_Reason: "\u6389\u8FDB\u4E86\u5927\u6D77"
+  m_Reason: Fell into the sea
   m_AffectsRole: 0
 --- !u!1 &8294136424876815656
 GameObject:

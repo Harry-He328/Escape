@@ -14,7 +14,7 @@ namespace Escape.Net
         public class SpawnPhase
         {
             [Tooltip("备注，例如 \"开局\" / \"换角色后\"")]
-            public string note = "开局";
+            public string note = "Start";
             public Transform spawnA;
             public Transform spawnB;
         }
@@ -50,12 +50,14 @@ namespace Escape.Net
         {
             GameSession.LevelStarted += OnLevelStarted;
             GameSession.EventStarted += OnEventStarted;
+            GameSession.EventCompleted += OnEventCompleted;
         }
 
         void OnDisable()
         {
             GameSession.LevelStarted -= OnLevelStarted;
             GameSession.EventStarted -= OnEventStarted;
+            GameSession.EventCompleted -= OnEventCompleted;
         }
 
         void OnDestroy()
@@ -97,6 +99,12 @@ namespace Escape.Net
 
             CurrentEvent = null;
             BeginEvent(start);
+        }
+
+        void OnEventCompleted(int index)
+        {
+            if (CurrentEvent != null) CurrentEvent.End();
+            CurrentEvent = null;
         }
 
         void OnEventStarted(int index)

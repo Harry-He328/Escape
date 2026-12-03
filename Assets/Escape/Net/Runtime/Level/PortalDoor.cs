@@ -28,7 +28,7 @@ namespace Escape.Net
 
         void Reset()
         {
-            m_Prompt = "开门";
+            m_Prompt = "Open";
             m_AllowedRole = RoleFilter.OnlyB;
         }
 

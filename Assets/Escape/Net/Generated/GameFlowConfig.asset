@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Escape.Net::Escape.Net.GameFlowConfig
   levels:
   - id: office
-    displayName: "\u529E\u516C\u533A"
+    displayName: Office
     sceneName: Office
     hostRole: 0
     talkAllowed: 0
@@ -22,4 +22,6 @@ MonoBehaviour:
   exitPressGrace: 0.3
   exitToNextLevelDelay: 1
   failRestartDelay: 1
+  deathCardSeconds: 2
   startLevelIndex: 0
+  startEventIndex: 0

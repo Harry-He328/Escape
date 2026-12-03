@@ -8,15 +8,15 @@ namespace Escape.Net
     {
         [UnityEngine.SerializeField] string m_Key = "test";
 
-        void Reset() => m_Prompt = "切换隐藏选择";
+        void Reset() => m_Prompt = "Toggle secret choice";
 
         public override string Prompt
         {
             get
             {
                 var pc = PrivateChoices.Instance;
-                var mine = pc != null && pc.TryGetMine(m_Key, out var v) ? v.ToString() : "未提交";
-                return $"{m_Prompt}（我的当前值：{mine}）";
+                var mine = pc != null && pc.TryGetMine(m_Key, out var v) ? v.ToString() : "none";
+                return $"{m_Prompt} (my current value: {mine})";
             }
         }
 

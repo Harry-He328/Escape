@@ -21,7 +21,7 @@ namespace Escape.Net
 
         void Reset()
         {
-            m_Prompt = "查看电脑";
+            m_Prompt = "View computer";
             m_AllowedRole = RoleFilter.OnlyA;
         }
 
@@ -62,7 +62,7 @@ namespace Escape.Net
             if (IntertitlePlayer.Instance != null && IntertitlePlayer.Instance.IsPlaying) return;
             NetGui.Begin();
 
-            var sb = new StringBuilder("示意图（占位）\n\n");
+            var sb = new StringBuilder("DOOR CHART\n\n");
             for (var g = 0; g < m_Groups.Count; g++)
             {
                 var group = m_Groups[g];
@@ -74,12 +74,12 @@ namespace Escape.Net
                 {
                     var door = group.Doors[i];
                     sb.Append("  ").Append(i + 1).Append(". ").Append(door != null ? door.Label : "?");
-                    if (i == group.CorrectIndex) sb.Append("    ← 正确");
+                    if (i == group.CorrectIndex) sb.Append("    (CORRECT)");
                     sb.Append('\n');
                 }
                 sb.Append('\n');
             }
-            sb.Append("按 E 或 Esc 关闭");
+            sb.Append("Press E or Esc to close");
 
             var content = new GUIContent(sb.ToString());
             const float width = 520f;

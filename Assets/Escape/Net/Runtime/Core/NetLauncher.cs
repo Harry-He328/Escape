@@ -74,7 +74,7 @@ namespace Escape.Net
         {
             Transport.SetConnectionData("127.0.0.1", m_Port, "0.0.0.0");
             m_Network.NetworkConfig.ConnectionApproval = true;
-            m_Status = m_Network.StartHost() ? "" : "创建房间失败（端口可能被占用）";
+            m_Status = m_Network.StartHost() ? "" : "Could not create a room (the port may be in use)";
         }
 
         public void Join(string address)
@@ -83,7 +83,7 @@ namespace Escape.Net
             PlayerPrefs.SetString(k_PrefsAddress, address);
             Transport.SetConnectionData(address, m_Port);
             m_Network.NetworkConfig.ConnectionApproval = true;
-            m_Status = m_Network.StartClient() ? "" : "无法开始连接，请检查 IP 格式";
+            m_Status = m_Network.StartClient() ? "" : "Could not connect. Check the IP format.";
         }
 
         /// <summary>断开并回到连接界面。</summary>
@@ -121,7 +121,7 @@ namespace Escape.Net
             var full = m_Network.ConnectedClientsIds.Count >= m_MaxPlayers;
             response.Approved = !full;
             response.CreatePlayerObject = !full;
-            response.Reason = full ? "房间已满" : "";
+            response.Reason = full ? "The room is full" : "";
         }
 
         void OnClientConnected(ulong clientId)
@@ -140,14 +140,14 @@ namespace Escape.Net
             if (m_Network.IsServer)
             {
                 if (clientId != NetworkManager.ServerClientId)
-                    Leave("对方已断开连接");
+                    Leave("The other player disconnected");
             }
             else
             {
                 var reason = m_Network.DisconnectReason;
-                if (reason == "房间已满") Leave(reason);
-                else if (m_WasConnected) Leave("主机已退出或连接中断");
-                else Leave("连接失败：请检查 IP、两台电脑是否在同一网络、主机防火墙是否放行");
+                if (reason == "The room is full") Leave(reason);
+                else if (m_WasConnected) Leave("The host left or the connection was lost");
+                else Leave("Connection failed: check the IP, that both computers are on the same network, and the host firewall");
             }
         }
 
@@ -166,11 +166,11 @@ namespace Escape.Net
             if (GameSession.Instance == null)
             {
                 var text = m_Network.IsServer
-                    ? $"房间已创建，等待对方加入…\n\n让对方输入以下任一 IP：\n{string.Join("\n", m_LocalAddresses)}\n端口 {m_Port}"
-                    : (m_Network.IsConnectedClient ? "已连接，等待开始…" : $"正在连接 {m_JoinAddress}…");
+                    ? $"Room created. Waiting for the other player...\n\nAsk them to enter any of these IPs:\n{string.Join("\n", m_LocalAddresses)}\nPort {m_Port}"
+                    : (m_Network.IsConnectedClient ? "Connected. Waiting to start..." : $"Connecting to {m_JoinAddress}...");
                 GUILayout.BeginArea(new Rect(Screen.width / 2f - 220, Screen.height / 2f - 140, 440, 280));
                 GUILayout.Box(text, NetGui.Box);
-                if (GUILayout.Button("取消", GUILayout.Height(36))) Leave("");
+                if (GUILayout.Button("Cancel", GUILayout.Height(36))) Leave("");
                 GUILayout.EndArea();
             }
         }
@@ -178,18 +178,18 @@ namespace Escape.Net
         void DrawMenu()
         {
             GUILayout.BeginArea(new Rect(Screen.width / 2f - 200, Screen.height / 2f - 170, 400, 340));
-            GUILayout.Label("双人联机（局域网）");
+            GUILayout.Label("Two-player LAN");
             GUILayout.Space(10);
 
-            if (GUILayout.Button("创建房间", GUILayout.Height(44))) Host();
+            if (GUILayout.Button("Create room", GUILayout.Height(44))) Host();
 
             GUILayout.Space(20);
-            GUILayout.Label("加入房间：输入主机 IP");
+            GUILayout.Label("Join room: enter the host IP");
             m_JoinAddress = GUILayout.TextField(m_JoinAddress, GUILayout.Height(34));
-            if (GUILayout.Button("加入", GUILayout.Height(44))) Join(m_JoinAddress);
+            if (GUILayout.Button("Join", GUILayout.Height(44))) Join(m_JoinAddress);
 
             GUILayout.Space(16);
-            GUILayout.Label("本机 IP：" + string.Join("  ", m_LocalAddresses));
+            GUILayout.Label("This computer's IP: " + string.Join("  ", m_LocalAddresses));
             if (!string.IsNullOrEmpty(m_Status)) GUILayout.Label(m_Status);
             GUILayout.EndArea();
         }
@@ -214,7 +214,7 @@ namespace Escape.Net
             {
                 // 某些平台不支持枚举网卡，忽略
             }
-            if (result.Count == 0) result.Add("（未获取到）");
+            if (result.Count == 0) result.Add("(not found)");
             return result;
         }
     }
